@@ -162,7 +162,8 @@
           dialog.querySelectorAll('[data-interaction]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
           status.textContent = 'Game reaction saved.';
         } catch (error) {
-          status.textContent = error.message || 'Could not save your reaction.';
+          console.warn('PleyZ game reaction could not be saved:', error);
+          status.textContent = 'Your reaction could not be saved right now. Please try again.';
         }
       });
     });
@@ -184,7 +185,8 @@
         });
         status.textContent = 'Thanks! Your feedback is saved.';
       } catch (error) {
-        status.textContent = error.message || 'Could not save your feedback.';
+        console.warn('PleyZ game feedback could not be saved:', error);
+        status.textContent = 'Your feedback could not be saved right now. Please try again.';
       } finally {
         submit.disabled = false;
       }

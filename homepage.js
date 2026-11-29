@@ -342,7 +342,8 @@ async function submitRecommendationFeedback(button) {
   } catch (error) {
     row.querySelectorAll('button').forEach(option => { option.disabled = false; });
     row.setAttribute('role', 'status');
-    row.textContent = error.message || 'Feedback could not be saved.';
+    console.warn('PleyZ recommendation feedback could not be saved:', error);
+    row.textContent = 'Your feedback could not be saved right now. Please try again later.';
   }
 }
 

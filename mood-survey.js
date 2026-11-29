@@ -1,3 +1,5 @@
+import { buildSurveySubmission } from './mood-survey-data.mjs';
+
 const firebaseConfig = {
   apiKey: 'AIzaSyAZeHHIF2uOS-K5s6kZEffx-itN6xyxFk8',
   authDomain: 'pleyz-dd9f8.firebaseapp.com',
@@ -61,6 +63,7 @@ const draftStorageKey = 'pleyz_mood_survey_draft_v1';
 const recentGameStorageKey = 'pleyz_recent_game_activity';
 const dismissedStorageKey = 'pleyz_mood_survey_dismissed_at';
 const rewardCooldownMs = 30 * 24 * 60 * 60 * 1000;
+const minimumSurveyDurationMs = 60 * 1000;
 
 function isFullscreen() {
   return Boolean(
@@ -86,6 +89,42 @@ function writeStorage(key, value) {
   } catch (error) {
     console.warn('PleyZ mood survey could not save local storage:', error);
   }
+}
+
+function getSurveyErrorMessage(error) {
+  const code = String(error?.code ?? '').split('/').pop();
+  if (code === 'unauthenticated') return 'Your sign-in has expired. Sign in again to continue.';
+  if (code === 'permission-denied') {
+    return 'The survey is not ready yet. Please try again later.';
+  }
+  if (code === 'failed-precondition') {
+    return 'The survey could not be completed yet. Please review your picks and try again.';
+  }
+  if (code === 'not-found') {
+    return 'This survey session is no longer available. Start a new survey and try again.';
+  }
+  if (code === 'invalid-argument') {
+    return 'Some answers could not be accepted. Review your picks and try again.';
+  }
+  if (code === 'unavailable' || code === 'network-request-failed' || code === 'deadline-exceeded') {
+    return 'A connection issue stopped the survey. Check your connection and try again.';
+  }
+  return 'The survey is temporarily unavailable. Please try again later.';
+}
+
+function timestampMillis(value) {
+  return typeof value?.toMillis === 'function' ? value.toMillis() : 0;
+}
+
+function safeScore(value) {
+  const score = Number(value);
+  return Number.isSafeInteger(score) && score >= 0 ? score : 0;
+}
+
+function createSurveySessionId() {
+  const randomId = window.crypto?.randomUUID?.().replace(/-/g, '');
+  if (randomId) return randomId;
+  return Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
 }
 
 function getUniqueGames(games) {
@@ -149,21 +188,20 @@ function addStyles() {
 }
 
 async function getFirebaseServices() {
-  const [appModule, authModule, functionsModule] = await Promise.all([
+  const [appModule, authModule, firestoreModule] = await Promise.all([
     import('https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js'),
     import('https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js'),
-    import('https://www.gstatic.com/firebasejs/12.17.1/firebase-functions.js')
+    import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js')
   ]);
   const app = appModule.getApps().length
     ? appModule.getApp()
     : appModule.initializeApp(firebaseConfig);
   const auth = authModule.getAuth(app);
   await auth.authStateReady();
-  const functions = functionsModule.getFunctions(app, 'asia-southeast1');
   return {
     auth,
-    startSurvey: functionsModule.httpsCallable(functions, 'startPleyzMoodSurvey'),
-    submitSurvey: functionsModule.httpsCallable(functions, 'submitPleyzMoodSurvey')
+    db: firestoreModule.getFirestore(app),
+    firestore: firestoreModule
   };
 }
 
@@ -274,6 +312,148 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
     next.disabled = !selected || busy;
     setStatus('');
   };
+  const startOrResumeSession = async services => {
+    const user = services.auth.currentUser;
+    const { db, firestore } = services;
+    const userRef = firestore.doc(db, 'users', user.uid);
+    const leaderboardRef = firestore.doc(db, 'leaderboard', user.uid);
+    const sessionRef = firestore.doc(db, 'moodSurveyClientSessions', user.uid);
+    return firestore.runTransaction(db, async transaction => {
+      const [profileSnapshot, leaderboardSnapshot, sessionSnapshot] = await Promise.all([
+        transaction.get(userRef),
+        transaction.get(leaderboardRef),
+        transaction.get(sessionRef)
+      ]);
+      const profile = profileSnapshot.data() || {};
+      const leaderboard = leaderboardSnapshot.data() || {};
+      const savedSession = sessionSnapshot.data() || {};
+      const lastRewardAt = Math.max(
+        timestampMillis(profile.moodSurveyRewardAt),
+        timestampMillis(savedSession.completedAt)
+      );
+      if (lastRewardAt && Date.now() - lastRewardAt < rewardCooldownMs) {
+        return { eligible: false, nextEligibleAt: lastRewardAt + rewardCooldownMs };
+      }
+
+      const profileScore = safeScore(profile.pleyzScore ?? leaderboard.pleyzScore);
+      const gamesPlayed = safeScore(profile.gamesPlayed ?? leaderboard.gamesPlayed);
+      const username = String(
+        profile.username
+        || leaderboard.username
+        || user.displayName
+        || user.email?.split('@')[0]
+        || 'Player'
+      ).trim().slice(0, 40) || 'Player';
+      const now = firestore.serverTimestamp();
+      if (!profileSnapshot.exists()) {
+        transaction.set(userRef, {
+          email: String(user.email || '').slice(0, 254),
+          username,
+          createdAt: now,
+          pleyzScore: safeScore(leaderboard.pleyzScore),
+          gamesPlayed: safeScore(leaderboard.gamesPlayed)
+        });
+      }
+      if (!leaderboardSnapshot.exists()) {
+        transaction.set(leaderboardRef, {
+          uid: user.uid,
+          username: profile.username || username,
+          pleyzScore: profileSnapshot.exists() ? profileScore : 0,
+          gamesPlayed: profileSnapshot.exists() ? gamesPlayed : 0,
+          updatedAt: now
+        });
+      }
+
+      if (savedSession.status === 'started') {
+        const games = getUniqueGames((savedSession.gameIds || []).map((id, index) => ({
+          id,
+          name: savedSession.gameNames?.[index]
+        })));
+        if (games.length !== 20 || typeof savedSession.sessionId !== 'string') {
+          throw Object.assign(new Error('The saved survey session is incomplete.'), { code: 'failed-precondition' });
+        }
+        return {
+          eligible: true,
+          sessionId: savedSession.sessionId,
+          games,
+          startedAt: timestampMillis(savedSession.startedAt) || Date.now()
+        };
+      }
+
+      const games = sampleGames(catalog);
+      const sessionId = createSurveySessionId();
+      transaction.set(sessionRef, {
+        uid: user.uid,
+        sessionId,
+        gameIds: games.map(game => game.id),
+        gameNames: games.map(game => game.name),
+        status: 'started',
+        startedAt: now
+      });
+      return { eligible: true, sessionId, games, startedAt: Date.now() };
+    });
+  };
+  const submitSurvey = async (services, currentSession, currentAnswers) => {
+    const { db, firestore } = services;
+    const user = services.auth.currentUser;
+    const userRef = firestore.doc(db, 'users', user.uid);
+    const leaderboardRef = firestore.doc(db, 'leaderboard', user.uid);
+    const sessionRef = firestore.doc(db, 'moodSurveyClientSessions', user.uid);
+    const submission = buildSurveySubmission(currentSession.games, currentAnswers);
+    return firestore.runTransaction(db, async transaction => {
+      const [profileSnapshot, leaderboardSnapshot, sessionSnapshot] = await Promise.all([
+        transaction.get(userRef),
+        transaction.get(leaderboardRef),
+        transaction.get(sessionRef)
+      ]);
+      const profile = profileSnapshot.data();
+      const leaderboard = leaderboardSnapshot.data();
+      const savedSession = sessionSnapshot.data();
+      if (!profile || !leaderboard || !savedSession
+        || savedSession.status !== 'started'
+        || savedSession.sessionId !== currentSession.sessionId
+        || Date.now() - currentSession.startedAt < minimumSurveyDurationMs) {
+        throw Object.assign(new Error('The survey is not complete yet.'), { code: 'failed-precondition' });
+      }
+      const previousRewardAt = Math.max(
+        timestampMillis(profile.moodSurveyRewardAt),
+        timestampMillis(savedSession.completedAt)
+      );
+      if (previousRewardAt && Date.now() - previousRewardAt < rewardCooldownMs) {
+        throw Object.assign(new Error('The reward is not available yet.'), { code: 'failed-precondition' });
+      }
+      if (savedSession.gameIds.join(',') !== submission.gameIds.join(',')) {
+        throw Object.assign(new Error('The saved survey or player score has changed.'), { code: 'failed-precondition' });
+      }
+      const newScore = Math.max(safeScore(profile.pleyzScore), safeScore(leaderboard.pleyzScore)) + 100;
+      const newGamesPlayed = Math.max(
+        safeScore(profile.gamesPlayed),
+        safeScore(leaderboard.gamesPlayed)
+      );
+      if (!Number.isSafeInteger(newScore)) {
+        throw Object.assign(new Error('The player score cannot be updated.'), { code: 'failed-precondition' });
+      }
+      const completedAt = firestore.serverTimestamp();
+      transaction.update(sessionRef, {
+        status: 'completed',
+        classifications: submission.classifications,
+        pointsAwarded: 100,
+        completedAt
+      });
+      transaction.update(userRef, {
+        pleyzScore: newScore,
+        gamesPlayed: newGamesPlayed,
+        moodSurveyRewardAt: completedAt
+      });
+      transaction.update(leaderboardRef, {
+        username: profile.username,
+        pleyzScore: newScore,
+        gamesPlayed: newGamesPlayed,
+        updatedAt: completedAt
+      });
+      return { awarded: true, pointsAwarded: 100, pleyzScore: newScore };
+    });
+  };
   const loadSession = async () => {
     if (!catalog.length) throw new Error('The game list is unavailable. Please try again later.');
     const services = await getFirebaseServices();
@@ -281,17 +461,21 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
       window.location.assign('/?signin=1&signup=1');
       return;
     }
-    const result = await services.startSurvey({ games: sampleGames(catalog) });
-    if (result.data?.eligible !== true) {
+    const result = await startOrResumeSession(services);
+    if (result.eligible !== true) {
       rewardUnavailable = true;
-      const availableAt = Number(result.data?.nextEligibleAt) || 0;
+      const availableAt = Number(result.nextEligibleAt) || 0;
       const days = Math.max(1, Math.ceil((availableAt - Date.now()) / 86_400_000));
       invite.querySelector('[data-invite-copy]').textContent = `Your next survey reward is available in about ${days} day${days === 1 ? '' : 's'}.`;
       invite.querySelector('[data-start]').disabled = true;
       window.setTimeout(() => { invite.hidden = true; }, 7000);
       return;
     }
-    session = { sessionId: result.data.sessionId, games: result.data.games };
+    session = {
+      sessionId: result.sessionId,
+      games: result.games,
+      startedAt: result.startedAt
+    };
     answers = {};
     questionIndex = 0;
     const saved = readStorage(draftStorageKey);
@@ -320,7 +504,7 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
       await loadSession();
     } catch (error) {
       console.warn('PleyZ mood survey could not start:', error);
-      invite.querySelector('[data-invite-copy]').textContent = error.message || 'The survey could not start. Please try again.';
+      invite.querySelector('[data-invite-copy]').textContent = getSurveyErrorMessage(error);
     } finally {
       busy = false;
       button.disabled = rewardUnavailable;
@@ -348,13 +532,17 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
     setStatus('Saving all 20 picks and adding your score...');
     try {
       const services = await getFirebaseServices();
-      if (!services.auth.currentUser) throw new Error('Sign in again to submit your survey.');
-      const completeAnswers = session.games.map(game => answers[game.id]);
-      const result = await services.submitSurvey({
-        sessionId: session.sessionId,
-        answers: completeAnswers
-      });
-      if (result.data?.awarded) {
+      if (!services.auth.currentUser) {
+        setStatus('Your sign-in has expired. Sign in again to continue.', true);
+        return;
+      }
+      if (Date.now() - session.startedAt < minimumSurveyDurationMs) {
+        const seconds = Math.ceil((minimumSurveyDurationMs - (Date.now() - session.startedAt)) / 1000);
+        setStatus(`Take another look at your picks. You can submit in ${seconds} seconds.`);
+        return;
+      }
+      const result = await submitSurvey(services, session, answers);
+      if (result.awarded) {
         writeStorage(dismissedStorageKey, String(Date.now()));
         try {
           localStorage.removeItem(draftStorageKey);
@@ -372,7 +560,7 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
       }
     } catch (error) {
       console.warn('PleyZ mood survey could not submit:', error);
-      setStatus(error.message || 'Your answers could not be submitted. Your progress is saved; please try again.', true);
+      setStatus(`${getSurveyErrorMessage(error)} Your progress is saved.`, true);
     } finally {
       busy = false;
       dialog.querySelector('[data-back]').disabled = questionIndex === 0;

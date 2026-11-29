@@ -67,9 +67,6 @@ function readableError(error) {
   if (error?.code === 'auth/operation-not-allowed') {
     return 'Guest access is not enabled for this project yet. Please try again later.';
   }
-  if (error?.code === 'permission-denied') {
-    return 'This action is blocked by the current community settings.';
-  }
   return 'Could not complete that action right now. Please try again.';
 }
 
@@ -159,7 +156,7 @@ function createRulesDialog() {
       <p class="community-kicker">Before you join</p>
       <h2 id="community-rules-title">Keep the game chat friendly</h2>
       <ul>
-        <li>Be respectful. No threats, harassment, hate, sexual content, or spam.</li>
+        <li>Be respectful. No threats, harassment, hate, adult content, or spam.</li>
         <li>Selected profanity is masked before posting; filter evasion is not allowed.</li>
         <li>Never share personal details, passwords, contact information, or location.</li>
         <li>Use Report for rule-breaking content. Chat is public and not continuously monitored.</li>

@@ -26,3 +26,24 @@ test('accepts a complete set of allowed classifications only', () => {
     games
   ));
 });
+
+test('builds ordered Firestore survey data from all 20 valid answers', async () => {
+  const { buildSurveySubmission } = await import('../mood-survey-data.mjs');
+  const answers = Object.fromEntries(games.map((game, index) => [
+    game.id,
+    { type: index % 2 ? 'category' : 'mood', value: index % 2 ? 'puzzle' : 'think' }
+  ]));
+  const result = buildSurveySubmission(games, answers);
+  assert.deepEqual(result.gameIds, games.map(game => game.id));
+  assert.deepEqual(result.classifications, games.map((game, index) =>
+    index % 2 ? 'category:puzzle' : 'mood:think'
+  ));
+});
+
+test('rejects incomplete or invalid client-side survey answers', async () => {
+  const { buildSurveySubmission } = await import('../mood-survey-data.mjs');
+  const answers = Object.fromEntries(games.map(game => [game.id, { type: 'mood', value: 'think' }]));
+  assert.throws(() => buildSurveySubmission(games.slice(0, 19), answers));
+  assert.throws(() => buildSurveySubmission(games, { ...answers, '20': { type: 'mood', value: 'unknown' } }));
+  assert.throws(() => buildSurveySubmission([...games.slice(0, 19), games[0]], answers));
+});

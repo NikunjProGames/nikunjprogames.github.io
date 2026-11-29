@@ -3,6 +3,7 @@ import {
   isAllowedGifFile,
   isAllowedGifUrl,
   isValidCommunityAlias,
+  communityErrorMessage,
   sanitizeCommunityText
 } from './community-content.mjs';
 
@@ -82,30 +83,7 @@ function communityAlias() {
 }
 
 function readableError(error, operation) {
-  const code = error?.code || 'unknown';
-  const detail = error?.message ? ` (${error.message})` : '';
-  if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') {
-    return 'Guest sign-in is disabled in Firebase Authentication. Enable Anonymous sign-in in the Firebase Console.';
-  }
-  if (code === 'permission-denied') {
-    return `Firestore denied this ${operation}. Publish the updated Firestore rules for PleyZ, then try again.${detail}`;
-  }
-  if (code === 'storage/unauthorized') {
-    return 'Firebase Storage denied the GIF. Enable Storage and publish its rules for PleyZ.';
-  }
-  if (code === 'storage/bucket-not-found') {
-    return 'GIF uploads are not configured yet. Create the Firebase Storage bucket, then publish its rules.';
-  }
-  if (code === 'failed-precondition') {
-    return `Firebase requires a configuration change before it can ${operation}. Check the browser console for details.${detail}`;
-  }
-  if (code === 'storage/object-not-found') {
-    return 'That GIF upload could not be found. Choose it again and resend.';
-  }
-  if (code === 'unavailable' || code === 'auth/network-request-failed') {
-    return `A network problem stopped Firebase from completing this ${operation}. Check your connection and retry.${detail}`;
-  }
-  return `Could not ${operation}. Firebase returned ${code}${detail}`;
+  return communityErrorMessage(error, operation);
 }
 
 function setStatus(element, message, kind = '') {
@@ -199,7 +177,7 @@ function createRulesDialog(root) {
       <p class="pleyz-community-eyebrow">Before you join</p>
       <h2>Keep the game chat friendly</h2>
       <ul>
-        <li>Be respectful. No threats, harassment, hate, sexual content, or spam.</li>
+        <li>Be respectful. No threats, harassment, hate, adult content, or spam.</li>
         <li>Selected profanity is masked before posting; filter evasion is not allowed.</li>
         <li>Never share personal details, passwords, contact information, or location.</li>
         <li>Use Report for rule-breaking content. Chat is public and not continuously monitored.</li>
@@ -281,7 +259,7 @@ function mountMarkup(root, actionBar, contentRoot) {
     </header>
     <details class="pleyz-community-rules" open>
       <summary>Chat rules &amp; safety</summary>
-      <p>Keep it friendly. No harassment, hate, sexual content, spam, or personal information. Selected profanity is filtered, but chat is not continuously monitored. Use Report or Block if needed.</p>
+      <p>Keep it friendly. No harassment, hate, adult content, spam, or personal information. Selected profanity is filtered, but chat is not continuously monitored. Use Report or Block if needed.</p>
     </details>
     <div class="pleyz-community-conversation" data-chat-messages aria-live="polite" aria-label="Game chat messages"></div>
     <form class="pleyz-community-composer" data-chat-form>

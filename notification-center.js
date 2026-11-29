@@ -272,8 +272,9 @@
     } catch (error) {
       const status = panel.querySelector('#pleyz-notification-status');
       status.textContent = error?.code === 'permission-denied'
-        ? 'Firestore denied the notification updates read. Check that project pleyz-dd9f8 has the notificationAnnouncements list rule published. Catalog games are still available.'
-        : error?.message || 'New games could not be loaded.';
+        ? 'New game updates are temporarily unavailable. The game catalog is still available.'
+        : 'New game updates could not be loaded right now. Please try again later.';
+      console.warn('PleyZ notification updates could not be loaded:', error);
     }
   }
 
@@ -329,7 +330,8 @@
         }, error => {
           verifiedUid = '';
           panel.querySelector('#pleyz-notification-status').textContent =
-            `Personalized recommendations could not be verified: ${error.message || 'account services are unavailable.'}`;
+            'Personalized recommendations are temporarily unavailable.';
+          console.warn('PleyZ recommendation account could not be verified:', error);
           renderFeed();
         });
         authListenerAttached = true;
@@ -339,7 +341,8 @@
     } catch (error) {
       verifiedUid = '';
       panel.querySelector('#pleyz-notification-status').textContent =
-        `Personalized recommendations could not be verified: ${error.message || 'account services are unavailable.'}`;
+        'Personalized recommendations are temporarily unavailable.';
+      console.warn('PleyZ recommendation account could not be verified:', error);
     }
   }
 
@@ -436,9 +439,7 @@
       saveSettings();
       const code = String(error?.code || '');
       console.warn('PleyZ notification setup failed:', setupStep, code || 'unknown');
-      status.textContent = code.endsWith('/internal') || code === 'internal'
-        ? `PleyZ could not finish ${setupStep} because its notification service returned an internal error. Your browser permission is unchanged; please try again later.`
-        : error.message || `Push notifications could not be enabled while ${setupStep}.`;
+      status.textContent = 'Notifications could not be enabled right now. Please try again later.';
     } finally {
       button.disabled = false;
     }
@@ -478,7 +479,8 @@
     } catch (error) {
       settings.pushEnabled = true;
       saveSettings();
-      status.textContent = error.message || 'Push notifications could not be turned off.';
+      console.warn('PleyZ push notifications could not be turned off:', error);
+      status.textContent = 'Push notifications could not be turned off right now. Please try again.';
     } finally {
       button.disabled = false;
     }
@@ -497,7 +499,8 @@
           localStorage.removeItem(SETTINGS_SYNC_PENDING_KEY);
         } catch (error) {
           panel.querySelector('#pleyz-notification-status').textContent =
-            error.message || 'Notification preferences could not be synchronized.';
+            'Notification preferences could not be synced. Please try again later.';
+          console.warn('PleyZ notification preferences could not be synchronized:', error);
         }
       }
       const recommendations = getRecommendations();
@@ -538,7 +541,8 @@
           }
           panel.querySelector('#pleyz-notification-status').textContent = 'Notification preferences saved.';
         } catch (error) {
-          panel.querySelector('#pleyz-notification-status').textContent = error.message || 'Preferences saved on this device but could not sync.';
+          panel.querySelector('#pleyz-notification-status').textContent = 'Preferences saved on this device but could not sync. Please try again later.';
+          console.warn('PleyZ notification preferences could not be synchronized:', error);
         }
       }
     });
@@ -551,7 +555,8 @@
         await syncSettings(await getSignedInFirebase());
         panel.querySelector('#pleyz-notification-status').textContent = 'Reminder schedule saved.';
       } catch (error) {
-        panel.querySelector('#pleyz-notification-status').textContent = error.message || 'Schedule saved on this device but could not sync.';
+        panel.querySelector('#pleyz-notification-status').textContent = 'Schedule saved on this device but could not sync. Please try again later.';
+        console.warn('PleyZ reminder schedule could not be synchronized:', error);
       }
     }
   });

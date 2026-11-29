@@ -51,6 +51,155 @@ service cloud.firestore {
           && request.resource.data.gamesPlayed == get(entryPath).data.gamesPlayed + 1);
     }
 
+    function validSurveyGameSet(data) {
+      return data.gameIds is list
+        && data.gameIds.size() == 20
+        && data.gameIds.toSet().size() == 20
+        && data.gameIds.join(',').matches(
+          '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}(,[A-Za-z0-9][A-Za-z0-9._-]{0,127}){19}$'
+        )
+        && data.gameNames is list
+        && data.gameNames.size() == 20
+        && data.gameNames.join('|').size() <= 2019;
+    }
+
+    function validSurveyStartData(data) {
+      return data.keys().hasOnly([
+          'uid', 'sessionId', 'gameIds', 'gameNames', 'status', 'startedAt'
+        ])
+        && data.keys().hasAll([
+          'uid', 'sessionId', 'gameIds', 'gameNames', 'status', 'startedAt'
+        ])
+        && data.uid is string
+        && data.sessionId is string
+        && data.sessionId.matches('^[a-f0-9]{32}$')
+        && validSurveyGameSet(data)
+        && data.status == 'started'
+        && data.startedAt == request.time;
+    }
+
+    function surveyCooldownPassed(uid) {
+      let profilePath = /databases/$(database)/documents/users/$(uid);
+      let sessionPath = /databases/$(database)/documents/moodSurveyClientSessions/$(uid);
+      let profile = get(profilePath).data;
+      let previousSession = get(sessionPath).data;
+      let cooldownBoundary = request.time - duration.value(30, 'd');
+      return (!exists(profilePath)
+          || !('moodSurveyRewardAt' in profile)
+          || profile.moodSurveyRewardAt <= cooldownBoundary)
+        && (!exists(sessionPath)
+          || !('completedAt' in previousSession)
+          || previousSession.completedAt <= cooldownBoundary);
+    }
+
+    function surveyAwardScore(uid) {
+      let profilePath = /databases/$(database)/documents/users/$(uid);
+      let leaderboardPath = /databases/$(database)/documents/leaderboard/$(uid);
+      let profileScore = get(profilePath).data.get('pleyzScore', 0);
+      let leaderboardScore = get(leaderboardPath).data.get('pleyzScore', 0);
+      return profileScore >= leaderboardScore
+        ? profileScore + 100
+        : leaderboardScore + 100;
+    }
+
+    function surveyAwardGamesPlayed(uid) {
+      let profilePath = /databases/$(database)/documents/users/$(uid);
+      let leaderboardPath = /databases/$(database)/documents/leaderboard/$(uid);
+      let profileGames = get(profilePath).data.get('gamesPlayed', 0);
+      let leaderboardGames = get(leaderboardPath).data.get('gamesPlayed', 0);
+      return profileGames >= leaderboardGames ? profileGames : leaderboardGames;
+    }
+
+    function validSurveyRewardData(uid) {
+      let userPath = /databases/$(database)/documents/users/$(uid);
+      let leaderboardPath = /databases/$(database)/documents/leaderboard/$(uid);
+      let sessionPath = /databases/$(database)/documents/moodSurveyClientSessions/$(uid);
+      let profile = get(userPath).data;
+      let leaderboard = get(leaderboardPath).data;
+      let updatedProfile = getAfter(userPath).data;
+      let updatedLeaderboard = getAfter(leaderboardPath).data;
+      let completedSession = getAfter(sessionPath).data;
+      let targetScore = surveyAwardScore(uid);
+      let targetGamesPlayed = surveyAwardGamesPlayed(uid);
+      return exists(userPath)
+        && exists(leaderboardPath)
+        && existsAfter(sessionPath)
+        && completedSession.uid == uid
+        && completedSession.status == 'completed'
+        && completedSession.pointsAwarded == 100
+        && completedSession.completedAt == request.time
+        && completedSession.classifications is list
+        && completedSession.classifications.size() == 20
+        && completedSession.classifications.hasOnly([
+          'mood:intense', 'mood:think', 'mood:tired', 'mood:challenge', 'mood:weird',
+          'mood:quick', 'mood:together', 'category:action', 'category:adventure',
+          'category:arcade', 'category:casual', 'category:horror', 'category:multiplayer',
+          'category:puzzle', 'category:racing', 'category:sports', 'category:strategy'
+        ])
+        && updatedProfile.pleyzScore == targetScore
+        && updatedProfile.gamesPlayed == targetGamesPlayed
+        && updatedProfile.moodSurveyRewardAt == request.time
+        && updatedLeaderboard.username == profile.username
+        && updatedLeaderboard.pleyzScore == targetScore
+        && updatedLeaderboard.gamesPlayed == targetGamesPlayed
+        && updatedLeaderboard.updatedAt == request.time;
+    }
+
+    function validSurveyCompletionUpdate(uid) {
+      let previous = resource.data;
+      let data = request.resource.data;
+      return previous.status == 'started'
+        && previous.startedAt is timestamp
+        && request.time - previous.startedAt >= duration.value(1, 'm')
+        && data.keys().hasOnly([
+          'uid', 'sessionId', 'gameIds', 'gameNames', 'status', 'startedAt',
+          'classifications', 'pointsAwarded', 'completedAt'
+        ])
+        && data.keys().hasAll([
+          'uid', 'sessionId', 'gameIds', 'gameNames', 'status', 'startedAt',
+          'classifications', 'pointsAwarded', 'completedAt'
+        ])
+        && data.uid == uid
+        && data.sessionId == previous.sessionId
+        && data.gameIds == previous.gameIds
+        && data.gameNames == previous.gameNames
+        && data.startedAt == previous.startedAt
+        && data.status == 'completed'
+        && data.classifications is list
+        && data.classifications.size() == 20
+        && data.classifications.hasOnly([
+          'mood:intense', 'mood:think', 'mood:tired', 'mood:challenge', 'mood:weird',
+          'mood:quick', 'mood:together', 'category:action', 'category:adventure',
+          'category:arcade', 'category:casual', 'category:horror', 'category:multiplayer',
+          'category:puzzle', 'category:racing', 'category:sports', 'category:strategy'
+        ])
+        && data.pointsAwarded == 100
+        && data.completedAt == request.time
+        && surveyCooldownPassed(uid)
+        && validSurveyRewardData(uid);
+    }
+
+    function validSurveyScoreUpdate(uid) {
+      return request.resource.data.pleyzScore == surveyAwardScore(uid)
+        && request.resource.data.gamesPlayed == surveyAwardGamesPlayed(uid)
+        && request.resource.data.moodSurveyRewardAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['pleyzScore', 'gamesPlayed', 'moodSurveyRewardAt'])
+        && surveyCooldownPassed(uid)
+        && validSurveyRewardData(uid);
+    }
+
+    function validSurveyLeaderboardUpdate(uid) {
+      let profilePath = /databases/$(database)/documents/users/$(uid);
+      return request.resource.data.pleyzScore == surveyAwardScore(uid)
+        && request.resource.data.username == get(profilePath).data.username
+        && request.resource.data.gamesPlayed == surveyAwardGamesPlayed(uid)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['username', 'pleyzScore', 'gamesPlayed', 'updatedAt'])
+        && validSurveyRewardData(uid);
+    }
+
     match /users/{uid} {
       allow read: if owns(uid);
       allow create: if owns(uid)
@@ -65,13 +214,34 @@ service cloud.firestore {
         && request.resource.data.email == resource.data.email
         && request.resource.data.username == resource.data.username
         && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.pleyzScore == resource.data.pleyzScore + 1
-        && request.resource.data.gamesPlayed == resource.data.gamesPlayed + 1
-        && request.resource.data.lastPlayed == request.time
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['pleyzScore', 'gamesPlayed', 'lastPlayed'])
+        && (
+          (request.resource.data.pleyzScore == resource.data.pleyzScore + 1
+            && request.resource.data.gamesPlayed == resource.data.gamesPlayed + 1
+            && request.resource.data.lastPlayed == request.time
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['pleyzScore', 'gamesPlayed', 'lastPlayed']))
+          || validSurveyScoreUpdate(uid)
+        )
         && matchingLeaderboard(uid);
       allow delete: if false;
+    }
+
+    match /moodSurveyClientSessions/{uid} {
+      allow get: if owns(uid);
+      allow list, delete: if false;
+      allow create: if owns(uid)
+        && validSurveyStartData(request.resource.data)
+        && request.resource.data.uid == uid
+        && surveyCooldownPassed(uid);
+      allow update: if owns(uid)
+        && (
+          (resource.data.status == 'completed'
+            && validSurveyStartData(request.resource.data)
+            && request.resource.data.uid == uid
+            && request.resource.data.sessionId != resource.data.sessionId
+            && surveyCooldownPassed(uid))
+          || validSurveyCompletionUpdate(uid)
+        );
     }
 
     match /leaderboard/{uid} {
@@ -98,12 +268,15 @@ service cloud.firestore {
           'uid', 'username', 'pleyzScore', 'gamesPlayed', 'updatedAt'
         ])
         && request.resource.data.uid == resource.data.uid
-        && request.resource.data.username == resource.data.username
-        && request.resource.data.pleyzScore == resource.data.pleyzScore + 1
-        && request.resource.data.gamesPlayed == resource.data.gamesPlayed + 1
-        && request.resource.data.updatedAt == request.time
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['pleyzScore', 'gamesPlayed', 'updatedAt'])
+        && (
+          (request.resource.data.pleyzScore == resource.data.pleyzScore + 1
+            && request.resource.data.username == resource.data.username
+            && request.resource.data.gamesPlayed == resource.data.gamesPlayed + 1
+            && request.resource.data.updatedAt == request.time
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['pleyzScore', 'gamesPlayed', 'updatedAt']))
+          || validSurveyLeaderboardUpdate(uid)
+        )
         && matchingLeaderboard(uid);
       allow delete: if false;
     }

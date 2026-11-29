@@ -8,6 +8,26 @@ test('masks selected profanity without changing ordinary words', async () => {
   assert.equal(sanitizeCommunityText('A classic puzzle'), 'A classic puzzle');
 });
 
+test('shows friendly community errors without exposing backend details', async () => {
+  const { communityErrorMessage } = await import('../community-content.mjs');
+  assert.equal(
+    communityErrorMessage({ code: 'permission-denied', message: 'Firestore internal error' }, 'post your review'),
+    'This feature is temporarily unavailable. Please try again later.'
+  );
+  assert.equal(
+    communityErrorMessage({ code: 'auth/operation-not-allowed' }),
+    'Guest access is temporarily unavailable. Please try again later.'
+  );
+  assert.equal(
+    communityErrorMessage({ code: 'storage/unauthorized', message: 'bucket denied' }),
+    'GIF uploads are unavailable right now. You can still send a text message.'
+  );
+  assert.equal(
+    communityErrorMessage({ code: 'unknown', message: 'private backend detail' }, 'load chat messages'),
+    "We couldn't load chat messages right now. Please try again later."
+  );
+});
+
 test('accepts only HTTPS direct GIF URLs from the approved media hosts', async () => {
   const { isAllowedGifUrl } = await import('../community-content.mjs');
   assert.equal(isAllowedGifUrl('https://media.tenor.com/abc/tenor.gif'), true);

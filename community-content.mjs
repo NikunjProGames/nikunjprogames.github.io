@@ -25,6 +25,26 @@ export function sanitizeCommunityText(value) {
   return String(value ?? '').replace(selectedProfanity, '***');
 }
 
+export function communityErrorMessage(error, operation = 'complete this action') {
+  const code = String(error?.code ?? '').split('/').pop();
+  if (code === 'operation-not-allowed' || code === 'admin-restricted-operation') {
+    return 'Guest access is temporarily unavailable. Please try again later.';
+  }
+  if (code === 'permission-denied' || code === 'failed-precondition') {
+    return 'This feature is temporarily unavailable. Please try again later.';
+  }
+  if (code === 'unauthorized' || code === 'bucket-not-found') {
+    return 'GIF uploads are unavailable right now. You can still send a text message.';
+  }
+  if (code === 'object-not-found') {
+    return 'That GIF could not be uploaded. Choose it again and resend.';
+  }
+  if (code === 'unavailable' || code === 'network-request-failed' || code === 'deadline-exceeded') {
+    return 'A connection issue stopped this action. Check your connection and try again.';
+  }
+  return `We couldn't ${operation} right now. Please try again later.`;
+}
+
 export function isAllowedGifUrl(value) {
   try {
     const url = new URL(String(value ?? '').trim());
