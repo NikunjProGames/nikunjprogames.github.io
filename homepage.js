@@ -188,7 +188,26 @@
 /* ============================================================
    GAME DATA
 ============================================================ */
-const GAMES = window.PLEYZ_GAMES;
+const GAMES = (() => {
+  const catalog = Array.isArray(window.PLEYZ_GAMES) ? window.PLEYZ_GAMES : [];
+  const usedIds = new Set();
+  let nextId = catalog.reduce((highest, game) => Math.max(highest, Number(game.id) || 0), 0) + 1;
+  const uniqueGames = catalog.map(game => {
+    const key = String(game.id);
+    if (!usedIds.has(key)) {
+      usedIds.add(key);
+      return game;
+    }
+
+    while (usedIds.has(String(nextId))) nextId += 1;
+    const uniqueGame = { ...game, id: nextId };
+    usedIds.add(String(nextId));
+    nextId += 1;
+    return uniqueGame;
+  });
+  window.PLEYZ_GAMES = uniqueGames;
+  return uniqueGames;
+})();
 
 const GAME_PREVIEW_VIDEOS = window.PLEYZ_GAME_PREVIEW_VIDEOS;
 
@@ -330,6 +349,8 @@ async function submitRecommendationFeedback(button) {
 function bindGameGrid(grid) {
   if (grid.dataset.eventsBound === 'true') return;
   grid.dataset.eventsBound = 'true';
+  let tiltFrame = 0;
+  let pendingTilt = null;
   grid.addEventListener('click', event => {
     const helpfulButton = event.target.closest('[data-recommendation-helpful]');
     if (helpfulButton && grid.id === 'recommended-grid') {
@@ -360,6 +381,11 @@ function bindGameGrid(grid) {
     }
     const tiltedCard = event.target.closest('.game-card');
     if (tiltedCard && grid.contains(tiltedCard) && !tiltedCard.contains(event.relatedTarget)) {
+      if (pendingTilt?.card === tiltedCard) {
+        pendingTilt = null;
+        if (tiltFrame) cancelAnimationFrame(tiltFrame);
+        tiltFrame = 0;
+      }
       tiltedCard.style.removeProperty('--tilt-x');
       tiltedCard.style.removeProperty('--tilt-y');
       tiltedCard.style.removeProperty('--image-x');
@@ -373,13 +399,21 @@ function bindGameGrid(grid) {
       if (event.pointerType !== 'mouse') return;
       const card = event.target.closest('.game-card');
       if (!card || !grid.contains(card)) return;
-      const bounds = card.getBoundingClientRect();
-      const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-      const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-      card.style.setProperty('--tilt-x', `${(-y * 10).toFixed(2)}deg`);
-      card.style.setProperty('--tilt-y', `${(x * 10).toFixed(2)}deg`);
-      card.style.setProperty('--image-x', `${(-x * 7).toFixed(1)}px`);
-      card.style.setProperty('--image-y', `${(-y * 6).toFixed(1)}px`);
+      pendingTilt = { card, clientX: event.clientX, clientY: event.clientY };
+      if (tiltFrame) return;
+      tiltFrame = requestAnimationFrame(() => {
+        tiltFrame = 0;
+        const pointer = pendingTilt;
+        pendingTilt = null;
+        if (!pointer || !grid.contains(pointer.card)) return;
+        const bounds = pointer.card.getBoundingClientRect();
+        const x = (pointer.clientX - bounds.left) / Math.max(bounds.width, 1) - 0.5;
+        const y = (pointer.clientY - bounds.top) / Math.max(bounds.height, 1) - 0.5;
+        pointer.card.style.setProperty('--tilt-x', `${(-y * 10).toFixed(2)}deg`);
+        pointer.card.style.setProperty('--tilt-y', `${(x * 10).toFixed(2)}deg`);
+        pointer.card.style.setProperty('--image-x', `${(-x * 7).toFixed(1)}px`);
+        pointer.card.style.setProperty('--image-y', `${(-y * 6).toFixed(1)}px`);
+      });
     });
   }
 }
@@ -1589,6 +1623,84 @@ function initializeDeferredHomeSections() {
   deferredSections.forEach(section => sectionObserver.observe(section));
 }
 
+function initializeFirstVisitHints() {
+  const storageKey = 'pleyz_home_tips_seen_v1';
+  try {
+    if (localStorage.getItem(storageKey) === 'true') return;
+  } catch (error) {
+    console.warn('PleyZ first-visit tips could not read local storage:', error);
+  }
+
+  const hints = [
+    { selector: '#random-game-button', text: 'Pick a surprise game from the full PleyZ library.' },
+    { selector: '#recent-toggle-button', text: 'Find games you have played recently on this device.' },
+    { selector: '#auth-action-button, #mobile-auth-action', text: 'Sign in to save your profile and PleyZ Score.' },
+    { selector: '.pleyz-help-tip', text: 'Choose a mood to discover games that fit how you feel.' }
+  ].map(hint => ({
+    ...hint,
+    target: [...document.querySelectorAll(hint.selector)].find(element => element.getClientRects().length)
+  })).filter(hint => hint.target);
+
+  if (!hints.length) return;
+  const popup = document.createElement('aside');
+  popup.className = 'pleyz-first-visit-hint';
+  popup.setAttribute('role', 'status');
+  popup.setAttribute('aria-live', 'polite');
+  popup.innerHTML = '<p></p><div><span class="pleyz-first-visit-progress"></span><button type="button" data-next-tip>Next</button><button type="button" data-dismiss-tips>Dismiss</button></div>';
+  document.body.appendChild(popup);
+
+  let currentIndex = 0;
+  const finish = () => {
+    popup.remove();
+    window.removeEventListener('resize', positionPopup);
+    window.removeEventListener('scroll', positionPopup);
+    try {
+      localStorage.setItem(storageKey, 'true');
+    } catch (error) {
+      console.warn('PleyZ first-visit tips could not be saved:', error);
+    }
+  };
+  const positionPopup = () => {
+    const target = hints[currentIndex]?.target;
+    if (!target?.isConnected || !target.getClientRects().length) {
+      finish();
+      return;
+    }
+    const bounds = target.getBoundingClientRect();
+    const popupBounds = popup.getBoundingClientRect();
+    const top = bounds.bottom + popupBounds.height + 14 < window.innerHeight
+      ? bounds.bottom + 10
+      : Math.max(8, bounds.top - popupBounds.height - 10);
+    const left = Math.min(
+      Math.max(8, bounds.left + bounds.width / 2 - popupBounds.width / 2),
+      window.innerWidth - popupBounds.width - 8
+    );
+    popup.style.top = `${top}px`;
+    popup.style.left = `${left}px`;
+  };
+  const renderHint = () => {
+    const hint = hints[currentIndex];
+    if (!hint) {
+      finish();
+      return;
+    }
+    popup.querySelector('p').textContent = hint.text;
+    popup.querySelector('.pleyz-first-visit-progress').textContent = `${currentIndex + 1} of ${hints.length}`;
+    popup.querySelector('[data-next-tip]').textContent = currentIndex === hints.length - 1 ? 'Done' : 'Next';
+    requestAnimationFrame(positionPopup);
+  };
+
+  popup.querySelector('[data-next-tip]').addEventListener('click', () => {
+    currentIndex += 1;
+    renderHint();
+  });
+  popup.querySelector('[data-dismiss-tips]').addEventListener('click', finish);
+  window.addEventListener('resize', positionPopup, { passive: true });
+  window.addEventListener('scroll', positionPopup, { passive: true });
+  renderHint();
+  window.setTimeout(finish, 45000);
+}
+
 try {
   initializeScrollReveals();
   initializeMoodDiscovery();
@@ -1597,6 +1709,7 @@ try {
   recommendationsReady = true;
   renderRecommendedGames();
   initializeDeferredHomeSections();
+  initializeFirstVisitHints();
   window.dispatchEvent(new Event('pleyz-home-critical-ready'));
   if (new URLSearchParams(location.search).get('signin') === '1') {
     setAuthMode(new URLSearchParams(location.search).get('signup') === '1' ? 'signup' : 'login');

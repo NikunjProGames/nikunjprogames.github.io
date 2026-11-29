@@ -1,4 +1,17 @@
 (() => {
+  const actionBar = document.querySelector('.game-action-bar');
+  if (!actionBar) return;
+
+  import('/game-community-widget.js')
+    .then(({ mountGameCommunityWidget }) => {
+      mountGameCommunityWidget({ root: document, actionBar });
+    })
+    .catch(error => {
+      console.error('Could not load the game community widget:', error);
+    });
+})();
+
+(() => {
   if (!document.body || document.getElementById('game-opening-status')) return;
 
   const style = document.createElement('style');
@@ -188,13 +201,13 @@
     let feedbackDue = false;
     let feedbackDismissed = false;
     let closingForFullscreen = false;
-    let wasFullscreen = isFullscreen();
     const isFullscreen = () => Boolean(
       document.fullscreenElement
       || document.webkitFullscreenElement
       || document.mozFullScreenElement
       || document.msFullscreenElement
     );
+    let wasFullscreen = isFullscreen();
     dialog.addEventListener('close', () => {
       if (closingForFullscreen) {
         closingForFullscreen = false;
@@ -245,6 +258,16 @@
       });
       const auth = authModule.getAuth(app);
       await auth.authStateReady();
+      import('/mood-survey.js')
+        .then(({ initPleyzMoodSurvey }) => {
+          initPleyzMoodSurvey({
+            games: window.PLEYZ_GAMES,
+            context: 'game'
+          });
+        })
+        .catch(error => {
+          console.error('Could not load the PleyZ mood survey:', error);
+        });
       if (!auth.currentUser) return;
 
       const firestoreModule = await import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js');
@@ -280,14 +303,19 @@
         const savedUsername = String(profile.username || leaderboard.username || username).trim().slice(0, 40) || 'Player';
         const now = firestoreModule.serverTimestamp();
 
-        transaction.set(userRef, {
+        const updatedProfile = {
           email: auth.currentUser.email || profile.email || '',
           username: savedUsername,
           createdAt: profile.createdAt || now,
           pleyzScore: score,
           gamesPlayed,
           lastPlayed: now
-        });
+        };
+        if (profile.moodSurveyRewardAt) updatedProfile.moodSurveyRewardAt = profile.moodSurveyRewardAt;
+        if (profile.moodSurveyActiveSessionId) {
+          updatedProfile.moodSurveyActiveSessionId = profile.moodSurveyActiveSessionId;
+        }
+        transaction.set(userRef, updatedProfile);
         transaction.set(leaderboardRef, {
           uid: auth.currentUser.uid,
           username: savedUsername,

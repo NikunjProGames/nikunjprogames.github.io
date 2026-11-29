@@ -1,4 +1,9 @@
 (() => {
+  const pendingStyle = document.createElement('style');
+  pendingStyle.textContent = 'body.pleyz-legacy-pending { visibility: hidden !important; }';
+  document.head.appendChild(pendingStyle);
+  document.body?.classList.add('pleyz-legacy-pending');
+
   const initialize = () => {
     if (document.getElementById('pleyz-standard-game')) return;
 
@@ -156,6 +161,9 @@
     addRelatedGames(root, games, game, genres);
     initializePreferences(root, game?.id ?? gamePath);
     updateProfileScore(root);
+    const communityGameId = gamePath
+      .replace(/^\/+|\/+$/g, '')
+      .replace(/[^A-Za-z0-9._-]/g, '_') || `game-${game?.id ?? 'unknown'}`;
     root.querySelector('[data-fullscreen]').addEventListener('click', () => {
       const requestFullscreen = gameFrame.requestFullscreen || gameFrame.webkitRequestFullscreen;
       if (requestFullscreen) {
@@ -168,6 +176,13 @@
     document.body.classList.add('pleyz-legacy-game-page');
     document.body.classList.remove('pleyz-immersive-game');
     document.body.appendChild(root);
+    import('/game-community-widget.js')
+      .then(({ mountGameCommunityWidget }) => {
+        mountGameCommunityWidget({ root, gameId: communityGameId });
+      })
+      .catch(error => {
+        console.error('Could not load the game community widget:', error);
+      });
     if (adSection) root.querySelector('#legacy-main-content').appendChild(adSection);
     document.title = `Play ${name}${/\bonline\b/i.test(name) ? '' : ' Online'} | PleyZ`;
     updateMeta('og:title', document.title, 'property');
@@ -364,6 +379,7 @@
         || child.id === 'pleyz-site-nav'
         || child.id === 'game-opening-status'
         || child.matches('.pleyz-feedback-dialog')
+        || child.matches('.pleyz-discovery-quiz')
         || child.getAttribute('aria-label') === 'Open game feedback'
       ) continue;
       child.remove();
@@ -414,6 +430,19 @@
   stylesheet.rel = 'stylesheet';
   stylesheet.href = '/legacy-game-page.css';
   document.head.appendChild(stylesheet);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });
-  else initialize();
+  const initializeWhenReady = () => {
+    try {
+      initialize();
+    } finally {
+      document.body?.classList.remove('pleyz-legacy-pending');
+    }
+  };
+  if (stylesheet.sheet) initializeWhenReady();
+  else {
+    stylesheet.addEventListener('load', initializeWhenReady, { once: true });
+    stylesheet.addEventListener('error', () => {
+      console.error('Could not load the shared legacy game stylesheet.');
+      initializeWhenReady();
+    }, { once: true });
+  }
 })();

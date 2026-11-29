@@ -1,0 +1,21 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function validGameId(gameId) {
+      return gameId.matches('^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$');
+    }
+
+    match /community-gifs/{gameId}/{uid}/{fileName} {
+      allow read: if request.auth != null && validGameId(gameId);
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && validGameId(gameId)
+        && fileName.matches('^[A-Za-z0-9-]{1,64}\\.gif$')
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType == 'image/gif';
+      allow update, delete: if false;
+    }
+  }
+}

@@ -3,6 +3,7 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lowPower = document.documentElement.classList.contains('low-power-device');
   const pointerBound = new WeakSet();
+  const pointerFrames = new WeakMap();
   const interactiveSelector = [
     'button:not(:disabled)',
     'a[href]',
@@ -13,7 +14,7 @@
     'textarea:not(:disabled)'
   ].join(',');
   const retroButtonSelector = [
-    'button:not(:disabled):not(.game-card)',
+    'button:not(:disabled):not(.game-card):not(.pleyz-help-tip)',
     'button.submit-gate-button',
     'a.btn[href]',
     'a.cta[href]',
@@ -69,38 +70,52 @@
     element.classList.add(kind);
     element.addEventListener('pointermove', event => {
       if (event.pointerType !== 'mouse') return;
-      const bounds = element.getBoundingClientRect();
-      const x = (event.clientX - bounds.left) / Math.max(bounds.width, 1) - 0.5;
-      const y = (event.clientY - bounds.top) / Math.max(bounds.height, 1) - 0.5;
+      let pointer = pointerFrames.get(element);
+      if (!pointer) {
+        pointer = { frame: 0, clientX: 0, clientY: 0 };
+        pointerFrames.set(element, pointer);
+      }
+      pointer.clientX = event.clientX;
+      pointer.clientY = event.clientY;
+      if (pointer.frame) return;
+      pointer.frame = requestAnimationFrame(() => {
+        pointer.frame = 0;
+        const bounds = element.getBoundingClientRect();
+        const x = (pointer.clientX - bounds.left) / Math.max(bounds.width, 1) - 0.5;
+        const y = (pointer.clientY - bounds.top) / Math.max(bounds.height, 1) - 0.5;
 
-      if (kind === 'pleyz-reactive-text') {
-        element.style.setProperty('--pleyz-text-glow-x', `${(x * 5).toFixed(1)}px`);
-        element.style.setProperty('--pleyz-text-glow-y', `${(y * 5).toFixed(1)}px`);
-        element.style.setProperty('--pleyz-text-glow', `${(0.16 + (1 - Math.hypot(x, y)) * 0.18).toFixed(2)}`);
-        if (element.classList.contains('pleyz-title-tilt')) {
-          element.style.setProperty('--pleyz-tilt-x', `${(-y * 8).toFixed(2)}deg`);
-          element.style.setProperty('--pleyz-tilt-y', `${(x * 8).toFixed(2)}deg`);
+        if (kind === 'pleyz-reactive-text') {
+          element.style.setProperty('--pleyz-text-glow-x', `${(x * 5).toFixed(1)}px`);
+          element.style.setProperty('--pleyz-text-glow-y', `${(y * 5).toFixed(1)}px`);
+          element.style.setProperty('--pleyz-text-glow', `${(0.16 + (1 - Math.hypot(x, y)) * 0.18).toFixed(2)}`);
+          if (element.classList.contains('pleyz-title-tilt')) {
+            element.style.setProperty('--pleyz-tilt-x', `${(-y * 8).toFixed(2)}deg`);
+            element.style.setProperty('--pleyz-tilt-y', `${(x * 8).toFixed(2)}deg`);
+          }
+          return;
         }
-        return;
-      }
 
-      const maxTilt = kind === 'pleyz-card-tilt' ? 10 : 4.5;
-      const tiltX = `${(-y * maxTilt).toFixed(2)}deg`;
-      const tiltY = `${(x * maxTilt).toFixed(2)}deg`;
-      if (element.matches('.game-card')) {
-        element.style.setProperty('--tilt-x', tiltX);
-        element.style.setProperty('--tilt-y', tiltY);
-      } else {
-        element.style.setProperty('--pleyz-tilt-x', tiltX);
-        element.style.setProperty('--pleyz-tilt-y', tiltY);
-      }
-      if (kind === 'pleyz-button-tilt') {
-        element.style.setProperty('--pleyz-depth-x', `${(x * 1.4).toFixed(2)}px`);
-        element.style.setProperty('--pleyz-depth-y', `${(y * 1.4).toFixed(2)}px`);
-      }
+        const maxTilt = kind === 'pleyz-card-tilt' ? 10 : 4.5;
+        const tiltX = `${(-y * maxTilt).toFixed(2)}deg`;
+        const tiltY = `${(x * maxTilt).toFixed(2)}deg`;
+        if (element.matches('.game-card')) {
+          element.style.setProperty('--tilt-x', tiltX);
+          element.style.setProperty('--tilt-y', tiltY);
+        } else {
+          element.style.setProperty('--pleyz-tilt-x', tiltX);
+          element.style.setProperty('--pleyz-tilt-y', tiltY);
+        }
+        if (kind === 'pleyz-button-tilt') {
+          element.style.setProperty('--pleyz-depth-x', `${(x * 1.4).toFixed(2)}px`);
+          element.style.setProperty('--pleyz-depth-y', `${(y * 1.4).toFixed(2)}px`);
+        }
+      });
     }, { passive: true });
 
     element.addEventListener('pointerleave', () => {
+      const pointer = pointerFrames.get(element);
+      if (pointer?.frame) cancelAnimationFrame(pointer.frame);
+      pointerFrames.delete(element);
       element.style.removeProperty('--pleyz-tilt-x');
       element.style.removeProperty('--pleyz-tilt-y');
       element.style.removeProperty('--tilt-x');
@@ -114,19 +129,29 @@
   }
 
   function initializePointerEffects(root = document) {
-    if (!desktopPointer || reducedMotion || lowPower) return;
-
-    elementsWithin(root, [
-      '.pleyz-retro-button',
-      cardTiltSelector,
+    const titleSelector = [
       'h1',
-      'h2.section-title',
+      'h2',
+      'h3',
       '.page-title',
       '.hero-title',
       '.mood-discovery-title',
       '.pleyz-developer-page .logo',
       '.pleyz-account-page .brand',
       '#about-heading'
+    ].join(',');
+    elementsWithin(root, titleSelector).forEach(element => {
+      if (!element.closest('.recent-panel, #pleyz-category-rail')) {
+        element.classList.add('pleyz-title-depth');
+      }
+    });
+
+    if (!desktopPointer || reducedMotion || lowPower) return;
+
+    elementsWithin(root, [
+      '.pleyz-retro-button',
+      cardTiltSelector,
+      titleSelector
     ].join(',')).forEach(element => {
       if (element.closest('.recent-panel, #pleyz-category-rail')) return;
       if (element.matches(cardTiltSelector)) {
@@ -136,7 +161,7 @@
         bindPointerEffect(element, 'pleyz-button-tilt');
       } else {
         bindPointerEffect(element, 'pleyz-reactive-text');
-        if (element.matches('h1, h2.section-title, .page-title, .hero-title, .mood-discovery-title, #about-heading')) {
+        if (element.matches(titleSelector)) {
           element.classList.add('pleyz-title-tilt');
         }
       }

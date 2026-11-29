@@ -1,9 +1,9 @@
-const { createHmac, createHash } = require("node:crypto");
+const { createHmac, createHash, randomUUID } = require("node:crypto");
 const { Readable } = require("node:stream");
 const Busboy = require("busboy");
 const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
-const { getFirestore, Timestamp, FieldValue } = require("firebase-admin/firestore");
+const { getFirestore, Timestamp, FieldValue, FieldPath } = require("firebase-admin/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { HttpsError, onCall, onRequest } = require("firebase-functions/v2/https");
@@ -11,6 +11,12 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { defineSecret } = require("firebase-functions/params");
 const nodemailer = require("nodemailer");
 const { Pool } = require("pg");
+const {
+  mergeLeaderboardDocuments,
+  playerGamesPlayed,
+  playerScore
+} = require("./leaderboard-utils");
+const { normalizeSurveyAnswers, normalizeSurveyGames } = require("./mood-survey-utils");
 
 initializeApp();
 
@@ -38,22 +44,6 @@ function cleanUsername(value, auth) {
   return username || "Player";
 }
 
-function safeCount(value) {
-  return Number.isSafeInteger(value) && value >= 0 ? value : 0;
-}
-
-function playerScore(profile) {
-  return Math.max(
-    safeCount(profile.pleyzScore),
-    safeCount(profile.score),
-    safeCount(profile.points)
-  );
-}
-
-function playerGamesPlayed(profile) {
-  return Math.max(safeCount(profile.gamesPlayed), safeCount(profile.games));
-}
-
 async function ensureProfile(uid, email, username) {
   const userRef = db.collection("users").doc(uid);
   const leaderboardRef = db.collection("leaderboard").doc(uid);
@@ -74,6 +64,10 @@ async function ensureProfile(uid, email, username) {
     };
 
     if (profile.lastPlayed) profileData.lastPlayed = profile.lastPlayed;
+    if (profile.moodSurveyRewardAt) profileData.moodSurveyRewardAt = profile.moodSurveyRewardAt;
+    if (profile.moodSurveyActiveSessionId) {
+      profileData.moodSurveyActiveSessionId = profile.moodSurveyActiveSessionId;
+    }
     transaction.set(userRef, profileData);
     transaction.set(leaderboardRef, {
       uid,
@@ -97,55 +91,24 @@ exports.ensurePlayerProfile = onCall({ region }, async request => {
 });
 
 exports.fetchPleyzLeaderboard = onCall({ region }, async request => {
-  const readCandidates = async collectionRef => {
-    const orderedSnapshot = await collectionRef.orderBy("pleyzScore", "desc").limit(500).get();
-    if (orderedSnapshot.size >= 10) return orderedSnapshot.docs;
-
-    const fallbackSnapshot = await collectionRef.limit(500).get();
-    const documents = new Map(orderedSnapshot.docs.map(document => [document.id, document]));
-    fallbackSnapshot.docs.forEach(document => documents.set(document.id, document));
-    return [...documents.values()];
+  const readAllDocuments = async collectionRef => {
+    const documents = [];
+    let cursor;
+    while (true) {
+      let page = collectionRef.orderBy(FieldPath.documentId()).limit(500);
+      if (cursor) page = page.startAfter(cursor);
+      const snapshot = await page.get();
+      documents.push(...snapshot.docs);
+      if (snapshot.size < 500) return documents;
+      cursor = snapshot.docs[snapshot.docs.length - 1];
+    }
   };
 
   const [leaderboardDocuments, profileDocuments] = await Promise.all([
-    readCandidates(db.collection("leaderboard")),
-    readCandidates(db.collection("users"))
+    readAllDocuments(db.collection("leaderboard")),
+    readAllDocuments(db.collection("users"))
   ]);
-  const entries = new Map();
-
-  for (const document of [...leaderboardDocuments, ...profileDocuments]) {
-    const data = document.data();
-    const uid = String(data.uid || document.id);
-    const existing = entries.get(uid);
-    entries.set(uid, {
-      uid,
-      username: data.username || data.displayName || data.name || existing?.username || "Player",
-      pleyzScore: Math.max(
-        existing?.pleyzScore || 0,
-        playerScore(data)
-      ),
-      gamesPlayed: Math.max(
-        existing?.gamesPlayed || 0,
-        playerGamesPlayed(data)
-      )
-    });
-  }
-
-  if (request.auth && !entries.has(request.auth.uid)) {
-    const ownProfile = await db.collection("users").doc(request.auth.uid).get();
-    if (ownProfile.exists) {
-      const data = ownProfile.data();
-      entries.set(request.auth.uid, {
-        uid: request.auth.uid,
-        username: data.username || data.displayName || "Player",
-        pleyzScore: playerScore(data),
-        gamesPlayed: playerGamesPlayed(data)
-      });
-    }
-  }
-
-  const rankedEntries = [...entries.values()]
-    .sort((first, second) => second.pleyzScore - first.pleyzScore);
+  const rankedEntries = mergeLeaderboardDocuments([...leaderboardDocuments, ...profileDocuments]);
   const currentUserIndex = request.auth
     ? rankedEntries.findIndex(entry => entry.uid === request.auth.uid)
     : -1;
@@ -154,6 +117,136 @@ exports.fetchPleyzLeaderboard = onCall({ region }, async request => {
     entries: rankedEntries.slice(0, 10),
     currentUserRank: currentUserIndex >= 0 ? currentUserIndex + 1 : null
   };
+});
+
+const moodSurveyRewardCooldownMs = 30 * 24 * 60 * 60 * 1000;
+const moodSurveySessionLifetimeMs = 24 * 60 * 60 * 1000;
+
+exports.startPleyzMoodSurvey = onCall({ region }, async request => {
+  const auth = requireUser(request);
+  let games;
+  try {
+    games = normalizeSurveyGames(request.data?.games);
+  } catch (error) {
+    throw new HttpsError("invalid-argument", error.message);
+  }
+
+  const userRef = db.collection("users").doc(auth.uid);
+  const sessionId = randomUUID().replace(/-/g, "");
+  const nowMs = Date.now();
+  const createdAt = Timestamp.fromMillis(nowMs);
+  const expiresAt = Timestamp.fromMillis(nowMs + moodSurveySessionLifetimeMs);
+  return db.runTransaction(async transaction => {
+    const profileSnapshot = await transaction.get(userRef);
+    const profile = profileSnapshot.data() || {};
+    const lastRewardAt = profile.moodSurveyRewardAt?.toMillis?.() || 0;
+    if (nowMs - lastRewardAt < moodSurveyRewardCooldownMs) {
+      return { eligible: false, nextEligibleAt: lastRewardAt + moodSurveyRewardCooldownMs };
+    }
+
+    const activeId = profile.moodSurveyActiveSessionId;
+    if (typeof activeId === "string" && /^[a-f0-9]{32}$/.test(activeId)) {
+      const activeRef = db.collection("moodSurveySessions").doc(activeId);
+      const activeSnapshot = await transaction.get(activeRef);
+      const active = activeSnapshot.data();
+      if (activeSnapshot.exists && active?.uid === auth.uid
+        && active.status === "active"
+        && active.expiresAt?.toMillis?.() > nowMs) {
+        return {
+          eligible: true,
+          sessionId: activeId,
+          games: active.games,
+          expiresAt: active.expiresAt.toMillis()
+        };
+      }
+    }
+
+    const sessionRef = db.collection("moodSurveySessions").doc(sessionId);
+    transaction.create(sessionRef, {
+      uid: auth.uid,
+      games,
+      status: "active",
+      createdAt,
+      expiresAt
+    });
+    transaction.set(userRef, { moodSurveyActiveSessionId: sessionId }, { merge: true });
+    return { eligible: true, sessionId, games, expiresAt: expiresAt.toMillis() };
+  });
+});
+
+exports.submitPleyzMoodSurvey = onCall({ region }, async request => {
+  const auth = requireUser(request);
+  const sessionId = String(request.data?.sessionId || "");
+  if (!/^[a-f0-9]{32}$/.test(sessionId)) {
+    throw new HttpsError("invalid-argument", "The survey session is invalid.");
+  }
+
+  const sessionRef = db.collection("moodSurveySessions").doc(sessionId);
+  const userRef = db.collection("users").doc(auth.uid);
+  const leaderboardRef = db.collection("leaderboard").doc(auth.uid);
+  const responseRef = db.collection("moodSurveyResponses").doc(sessionId);
+  const submittedAt = Timestamp.now();
+  return db.runTransaction(async transaction => {
+    const [sessionSnapshot, profileSnapshot, leaderboardSnapshot] = await Promise.all([
+      transaction.get(sessionRef),
+      transaction.get(userRef),
+      transaction.get(leaderboardRef)
+    ]);
+    const session = sessionSnapshot.data();
+    if (!sessionSnapshot.exists || session?.uid !== auth.uid) {
+      throw new HttpsError("not-found", "This survey session could not be found.");
+    }
+    if (session.status === "completed") return { awarded: false, alreadyCompleted: true };
+    if (session.status !== "active" || session.expiresAt?.toMillis?.() <= submittedAt.toMillis()) {
+      throw new HttpsError("failed-precondition", "This survey session has expired. Start a new survey.");
+    }
+    if (submittedAt.toMillis() - session.createdAt.toMillis() < 60_000) {
+      throw new HttpsError("failed-precondition", "Please spend at least one minute reviewing the games.");
+    }
+
+    let answers;
+    try {
+      answers = normalizeSurveyAnswers(request.data?.answers, session.games);
+    } catch (error) {
+      throw new HttpsError("invalid-argument", error.message);
+    }
+
+    const profile = profileSnapshot.data() || {};
+    const leaderboard = leaderboardSnapshot.data() || {};
+    const lastRewardAt = profile.moodSurveyRewardAt?.toMillis?.() || 0;
+    if (submittedAt.toMillis() - lastRewardAt < moodSurveyRewardCooldownMs) {
+      throw new HttpsError("failed-precondition", "Your next PleyZ survey reward is not ready yet.");
+    }
+    const currentScore = Math.max(playerScore(profile), playerScore(leaderboard));
+    if (!Number.isSafeInteger(currentScore + 100)) {
+      throw new HttpsError("failed-precondition", "Your PleyZ Score cannot be updated safely.");
+    }
+    const username = cleanUsername(profile.username || leaderboard.username, auth);
+
+    transaction.create(responseRef, {
+      uid: auth.uid,
+      games: session.games,
+      answers,
+      pointsAwarded: 100,
+      submittedAt
+    });
+    transaction.update(sessionRef, { status: "completed", completedAt: submittedAt });
+    transaction.set(userRef, {
+      username,
+      pleyzScore: currentScore + 100,
+      gamesPlayed: Math.max(playerGamesPlayed(profile), playerGamesPlayed(leaderboard)),
+      moodSurveyRewardAt: submittedAt,
+      moodSurveyActiveSessionId: FieldValue.delete()
+    }, { merge: true });
+    transaction.set(leaderboardRef, {
+      uid: auth.uid,
+      username,
+      pleyzScore: currentScore + 100,
+      gamesPlayed: Math.max(playerGamesPlayed(profile), playerGamesPlayed(leaderboard)),
+      updatedAt: submittedAt
+    }, { merge: true });
+    return { awarded: true, pointsAwarded: 100, pleyzScore: currentScore + 100 };
+  });
 });
 
 const notificationCategories = ["newGames", "recommendations", "reminders"];

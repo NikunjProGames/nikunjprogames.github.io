@@ -1596,9 +1596,11 @@
 <!-- Thin neon trail for fine-pointer devices; drawing pauses when the trail fades. -->
 <script>
 (() => {
+  const lowPowerDevice = navigator.connection?.saveData === true
+    || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
   if (!window.matchMedia("(pointer:fine)").matches
     || window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    || navigator.connection?.saveData === true) return;
+    || lowPowerDevice) return;
 
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
@@ -1658,9 +1660,18 @@
     if (event.pointerType !== "mouse") return;
     pointerPosition = { x: event.clientX, y: event.clientY };
     points.push({ ...pointerPosition, time: performance.now() });
-    if (points.length > 120) points.shift();
+    if (points.length > 48) points.shift();
     if (!frameId) frameId = requestAnimationFrame(drawTrail);
   }, { passive: true });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) return;
+    points.length = 0;
+    pointerPosition = null;
+    if (frameId) cancelAnimationFrame(frameId);
+    frameId = 0;
+    ctx.clearRect(0, 0, trailSize, trailSize);
+  });
 })();
 </script>
 
@@ -1703,12 +1714,12 @@
   </h1>
 
   <div class="nav-actions">
-    <button id="random-game-button" class="btn btn-outline" type="button" aria-label="Play a random game">
+    <button id="random-game-button" class="btn btn-outline" type="button" aria-label="Play a random game" data-hint="Jump straight into a surprise pick from the game library.">
       <i class="fas fa-dice"></i> Random
     </button>
 
     <div class="recent-games-wrapper">
-      <button class="btn btn-outline recent-toggle" id="recent-toggle-button" onclick="toggleRecentPanel()" aria-label="Toggle recent games panel" aria-expanded="false">
+      <button class="btn btn-outline recent-toggle" id="recent-toggle-button" onclick="toggleRecentPanel()" aria-label="Toggle recent games panel" aria-expanded="false" data-hint="Reopen games you played recently on this device.">
         <span class="desktop-label"><i class="fas fa-history"></i> Recent</span>
       </button>
       <div class="recent-panel" id="recent-panel" data-open="false">
@@ -1725,7 +1736,7 @@
     <button class="btn btn-outline" id="install-app-button" type="button" hidden>
       <i class="fas fa-download" aria-hidden="true"></i> Install
     </button>
-    <button class="btn btn-outline" id="auth-action-button" onclick="openLoginModal()">
+    <button class="btn btn-outline" id="auth-action-button" onclick="openLoginModal()" aria-label="Sign in or create an account to save your profile." data-hint="Sign in to save your profile and game progress.">
       <i class="fas fa-user"></i> Login
     </button>
     <a class="btn btn-outline developer-nav-link" href="/developers.html"><span class="developer-nav-full">For Developers</span><span class="developer-nav-short">Dev</span></a>
@@ -1745,7 +1756,7 @@
   <button type="button" class="mobile-nav-item install-nav-item" id="mobile-install-button" hidden>
     <i class="fas fa-download" aria-hidden="true"></i><span>Install</span>
   </button>
-  <button type="button" class="mobile-nav-item" id="mobile-auth-action" onclick="mobileNavAuth(this)">
+  <button type="button" class="mobile-nav-item" id="mobile-auth-action" onclick="mobileNavAuth(this)" aria-label="Sign in or create an account to save your profile." data-hint="Sign in to save your profile and game progress.">
     <i class="fas fa-user"></i><span>Login</span>
   </button>
 </nav>
@@ -1756,7 +1767,9 @@
 <section id="recommendations" aria-labelledby="recommendations-heading">
   <div class="discovery-heading">
     <div>
-      <p class="mood-discovery-kicker">Find a game for how you feel</p>
+      <p class="mood-discovery-kicker">Find a game for how you feel
+        <button class="pleyz-help-tip" type="button" aria-label="What is mood discovery?" data-hint="Choose a mood to get a focused set of games, or switch to For You for personal recommendations.">?</button>
+      </p>
       <h2 class="section-title mood-discovery-title" id="recommendations-heading">Play Games According to Your Mood on PleyZ</h2>
       <div class="section-underline"></div>
       <p class="discovery-copy" id="recommendations-caption">Choose a mood to find a game for how you feel.</p>
@@ -2090,6 +2103,7 @@
 <script src="/game-preview-videos.js"></script>
 <script defer src="/homepage-games.js"></script>
 <script defer src="/homepage.js"></script>
+<script type="module" src="/mood-survey.js"></script>
 <script defer src="/image-loading.js"></script>
 <script defer src="/site-interactions.js?v=2d-motion-20261125b"></script>
 <script type="module" src="/pleyz-effects.js?v=2d-motion-20261125b"></script>
@@ -2227,14 +2241,8 @@ window.firebaseFetchLeaderboard = async () => {
       entries = result.data.entries;
     } catch (error) {
       console.warn('Profile-backed leaderboard unavailable; using public scores:', error);
-      const leaderboardQuery = query(collection(db, 'leaderboard'), orderBy('pleyzScore', 'desc'), limit(500));
-      const snapshot = await getDocs(leaderboardQuery);
-      const documents = new Map(snapshot.docs.map(docSnapshot => [docSnapshot.id, docSnapshot]));
-      if (snapshot.size < 10) {
-        const legacySnapshot = await getDocs(query(collection(db, 'leaderboard'), limit(500)));
-        legacySnapshot.docs.forEach(docSnapshot => documents.set(docSnapshot.id, docSnapshot));
-      }
-      entries = [...documents.values()]
+      const snapshot = await getDocs(collection(db, 'leaderboard'));
+      entries = snapshot.docs
         .map(docSnapshot => {
           const data = docSnapshot.data();
           return {

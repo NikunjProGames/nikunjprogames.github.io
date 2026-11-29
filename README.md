@@ -13,7 +13,7 @@ PleyZ combines game pages with available descriptions and controls, mood-based d
 * **Curated catalog:** Explore browser games across genres, with categories and game details that help you choose what to play.
 * **Personal discovery:** Find games by mood and get recommendations based on your own play history and preferences when signed in.
 * **3D mood discovery:** Choose a mood using real, touch-responsive 3D controls, with the original accessible buttons and filtering retained.
-* **Player accounts:** Create a free profile, earn PleyZ Score on eligible game opens, and appear on the leaderboard.
+* **Player accounts:** Create a free profile, earn PleyZ Score on eligible game opens or by completing the optional 20-game discovery survey, and appear on the leaderboard.
 * **Browser-first play:** Play supported titles without installing a separate app; individual games may have their own device requirements or loading times.
 * **PleyZ Originals:** The catalog includes original projects created for PleyZ, alongside other browser games.
 
@@ -80,6 +80,8 @@ The `new-game-notifications.yml` GitHub Action uses the `FIREBASE_SERVICE_ACCOUN
 PleyZ Score and leaderboard entries are stored in Cloud Firestore. Signed-in players get one point and one game-count increment each time a game page opens; the page updates both the private profile and public leaderboard entry in one Firestore transaction. Guests can still play, but their game opens do not affect the shared leaderboard. Firestore rules only allow a signed-in player to update their own entry, by exactly one point and one game per transaction.
 
 Publish the score and leaderboard changes with `npx -y firebase-tools@latest deploy --only firestore:rules,hosting`. This does not deploy Cloud Functions or require the Blaze plan. Firebase CLI login may be required. No score migration is needed.
+
+The leaderboard callable also includes historical profiles that use legacy score fields. The optional mood survey asks signed-in players to classify 20 games; it awards 5 points per answer together as 100 points only after all answers are submitted, once every 30 days. Survey answers are stored in Firestore and the server validates completion and the one-time reward. Deploy the leaderboard and survey callables with `npx -y firebase-tools@latest deploy --only functions:fetchPleyzLeaderboard,functions:startPleyzMoodSurvey,functions:submitPleyzMoodSurvey --project pleyz-dd9f8`. This does not require Storage or Firestore rule changes; deploying Cloud Functions requires a billing-enabled Firebase project.
 
 The `Gems for You` category updates automatically: games are included when marked as a gem, tagged as a classic, categorized as nostalgia, listed as trending, or given a rating of at least 4.5 in game metadata. The sidebar builds its category list from the game catalogue, so categories added to game metadata appear there automatically.
 
