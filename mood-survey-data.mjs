@@ -29,15 +29,32 @@ export function buildSurveySubmission(games, answers) {
   for (const game of games) {
     const gameId = String(game?.id ?? '').trim();
     const answer = answers[gameId];
-    const classification = `${answer?.type}:${answer?.value}`;
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(gameId)
-      || seen.has(gameId)
-      || !allowedClassifications.has(classification)) {
-      throw new Error('Choose a valid mood or category for every game.');
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(gameId) || seen.has(gameId)) {
+      throw new Error('A valid game ID is required for every survey answer.');
+    }
+    if (answer && Array.isArray(answer.moods) && Array.isArray(answer.categories)) {
+      if (!answer.moods.length) throw new Error('Choose at least one mood for every game.');
+      const moodValues = [...new Set(answer.moods.map(value => String(value)))];
+      const categoryValues = [...new Set(answer.categories.map(value => String(value)))];
+      moodValues.forEach(value => {
+        const classification = `mood:${value}`;
+        if (!allowedClassifications.has(classification)) throw new Error('Choose valid moods for every game.');
+        classifications.push(classification);
+      });
+      categoryValues.forEach(value => {
+        const classification = `category:${value}`;
+        if (!allowedClassifications.has(classification)) throw new Error('Choose valid categories for every game.');
+        classifications.push(classification);
+      });
+    } else {
+      const classification = `${answer?.type}:${answer?.value}`;
+      if (!allowedClassifications.has(classification)) {
+        throw new Error('Choose a valid mood for every game.');
+      }
+      classifications.push(classification);
     }
     seen.add(gameId);
     gameIds.push(gameId);
-    classifications.push(classification);
   }
 
   return { gameIds, classifications };

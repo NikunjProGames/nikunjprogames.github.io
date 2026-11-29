@@ -27,6 +27,18 @@ test('accepts a complete set of allowed classifications only', () => {
   ));
 });
 
+test('keeps optional categories separate from required moods', () => {
+  const answers = games.map(game => ({
+    gameId: game.id,
+    moods: ['think', 'quick'],
+    categories: game.id === '20' ? [] : ['puzzle']
+  }));
+  const normalized = normalizeSurveyAnswers(answers, games);
+  assert.equal(normalized.length, 20);
+  assert.deepEqual(normalized[0].moods, ['think', 'quick']);
+  assert.deepEqual(normalized[19].categories, []);
+});
+
 test('builds ordered Firestore survey data from all 20 valid answers', async () => {
   const { buildSurveySubmission } = await import('../mood-survey-data.mjs');
   const answers = Object.fromEntries(games.map((game, index) => [

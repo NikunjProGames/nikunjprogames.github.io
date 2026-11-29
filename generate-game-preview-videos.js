@@ -6,10 +6,19 @@ const createPlaygamaVideoUrl = require('./playgama-video-url.js');
 const PLAYGAMA_JSON_PATTERN = /^game(?: \(\d+\))?\.json$/;
 
 function loadHomepageGames(indexPath) {
-  const html = fs.readFileSync(indexPath, 'utf8');
-  const match = html.match(/const GAMES\s*=\s*(\[[\s\S]*?\n\s*\]);/);
-  if (!match) throw new Error('Could not find the homepage GAMES array in index.html.');
-  const games = vm.runInNewContext(`(${match[1]})`, {}, { timeout: 1000 });
+  const catalogPath = path.join(path.dirname(indexPath), 'homepage-games.js');
+  let games;
+  if (fs.existsSync(catalogPath)) {
+    const source = fs.readFileSync(catalogPath, 'utf8');
+    const sandbox = { window: {} };
+    vm.runInNewContext(source, sandbox, { timeout: 1000 });
+    games = sandbox.window.PLEYZ_GAMES;
+  } else {
+    const html = fs.readFileSync(indexPath, 'utf8');
+    const match = html.match(/const GAMES\s*=\s*(\[[\s\S]*?\n\s*\]);/);
+    if (!match) throw new Error('Could not find the homepage game catalog.');
+    games = vm.runInNewContext(`(${match[1]})`, {}, { timeout: 1000 });
+  }
   if (!Array.isArray(games)) throw new Error('The homepage GAMES value must be an array.');
   return games;
 }

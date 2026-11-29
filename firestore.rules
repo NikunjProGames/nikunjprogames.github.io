@@ -83,7 +83,7 @@ service cloud.firestore {
       let sessionPath = /databases/$(database)/documents/moodSurveyClientSessions/$(uid);
       let profile = get(profilePath).data;
       let previousSession = get(sessionPath).data;
-      let cooldownBoundary = request.time - duration.value(30, 'd');
+      let cooldownBoundary = request.time - duration.value(14, 'd');
       return (!exists(profilePath)
           || !('moodSurveyRewardAt' in profile)
           || profile.moodSurveyRewardAt <= cooldownBoundary)
@@ -129,7 +129,8 @@ service cloud.firestore {
         && completedSession.pointsAwarded == 100
         && completedSession.completedAt == request.time
         && completedSession.classifications is list
-        && completedSession.classifications.size() == 20
+        && completedSession.classifications.size() >= 20
+        && completedSession.classifications.size() <= 40
         && completedSession.classifications.hasOnly([
           'mood:intense', 'mood:think', 'mood:tired', 'mood:challenge', 'mood:weird',
           'mood:quick', 'mood:together', 'category:action', 'category:adventure',
@@ -166,7 +167,8 @@ service cloud.firestore {
         && data.startedAt == previous.startedAt
         && data.status == 'completed'
         && data.classifications is list
-        && data.classifications.size() == 20
+        && data.classifications.size() >= 20
+        && data.classifications.size() <= 40
         && data.classifications.hasOnly([
           'mood:intense', 'mood:think', 'mood:tired', 'mood:challenge', 'mood:weird',
           'mood:quick', 'mood:together', 'category:action', 'category:adventure',

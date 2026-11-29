@@ -224,13 +224,14 @@ function initializeScrollReveals() {
 }
 
 const TRENDING = [
-  { id:95,  name:'Hazmob FPS: Online Shooter',    color:'#008840', gradient:'linear-gradient(135deg,#003300,#006600)' },
-  { id:94, name:'RIVALS FPS: Online Shooter', color:'#0057B8', gradient:'linear-gradient(135deg,#001530,#003080)' },
   { id:6, name:'GTA New York', color:'#FF0066', gradient:'linear-gradient(135deg,#3f0d3d,#ff0066)' },
-  { id:9, name:'Moto Road Rash', color:'#2E8B00', gradient:'linear-gradient(135deg,#1a2000,#405000)' },
   { id:30, name:'Minecraft', color:'#00BFFF', gradient:'linear-gradient(135deg,#001a3a,#004080)' },
-  { id:1, name:'Temple Run',     color:'#FF3300', gradient:'linear-gradient(135deg,#3a0010,#8a0020)' },
-  { id:4, name:'Subway Surfers',   color:'#9D50FF', gradient:'linear-gradient(135deg,#250040,#600090)' },
+  { id:11, name:'Pacman', color:'#A100FF', gradient:'linear-gradient(135deg,#250040,#600090)' },
+  { id:4, name:'Subway Surfers', color:'#9D50FF', gradient:'linear-gradient(135deg,#250040,#600090)' },
+  { id:95, name:'Hazmob FPS: Online Shooter', color:'#008840', gradient:'linear-gradient(135deg,#003300,#006600)' },
+  { id:94, name:'RIVALS FPS: Online Shooter', color:'#0057B8', gradient:'linear-gradient(135deg,#001530,#003080)' },
+  { id:9, name:'Moto Road Rash', color:'#2E8B00', gradient:'linear-gradient(135deg,#1a2000,#405000)' },
+  { id:1, name:'Temple Run', color:'#FF3300', gradient:'linear-gradient(135deg,#3a0010,#8a0020)' },
   { id:2,  name:'Battledudes', color:'#5B2BFF', gradient:'linear-gradient(135deg,#1a003a,#500090)' },
   { id:10,  name:'Fireboy And Watergirl',      color:'#A100FF', gradient:'linear-gradient(135deg,#300030,#800060)' },
   { id:11,  name:'Pacman',      color:'#A100FF', gradient:'linear-gradient(135deg,#300030,#800060)' },
@@ -238,6 +239,23 @@ const TRENDING = [
   { id:37, name:'FIFA Soccer 2023', color:'#8B00FF', gradient:'linear-gradient(135deg,#2d0f4f,#7b2cbf)' },
   { id:41, name:'DNA Evolution 3D', color:'#22C55E', gradient:'linear-gradient(135deg,#062b1d,#22c55e)' },
 ];
+
+const CPM_RECOGNITION_NAMES = new Set([
+  'plants vs zombies hybrids',
+  'holemart',
+  'city bus simulator driving games',
+  'knights arena castle defense',
+  'plants vs zombies fusion edition',
+  'crime and vice city police',
+  'basketball stars',
+  'merge fruit characters',
+  'crowd rush',
+  'steal an egg grow animals'
+]);
+
+function hasCpmRecognitionBoost(game) {
+  return CPM_RECOGNITION_NAMES.has(String(game?.name || '').trim().toLowerCase());
+}
 
 function createGameIconUrl(game) {
   const label = game.name.split(' ').slice(0, 2).map(word => word[0]).join('').toUpperCase();
@@ -500,6 +518,7 @@ function rankGamesForUser(games) {
       if (preference === 'like') return 50;
       const categoryMatch = getGameCategories(game).some(cat => preferredCategories.has(cat));
       return (categoryMatch ? 10 : 0)
+        + (hasCpmRecognitionBoost(game) ? 3 : 0)
         + getGameCategories(game).reduce((total, category) => total + (feedbackSignals.categories[category] || 0), 0)
         + getGameTags(game).reduce((total, tag) => total + (feedbackSignals.tags[String(tag).toLowerCase()] || 0), 0);
     };
@@ -675,6 +694,7 @@ function renderRecommendedGames() {
     if (preference === 'like') score += 1;
     if (preference === 'dislike') score -= 30;
     if (trendingRank.has(game.id)) score += Math.max(0.4, 2 - trendingRank.get(game.id) * 0.18);
+    if (hasCpmRecognitionBoost(game)) score += 2.5;
     if (previouslyShown.has(game.id)) score -= mood ? 4 : 0.65;
     if (recent.some(entry => entry.id === game.id)) score -= 2.5;
     if (mood?.terms.length) score += moodMatch ? 5 : -1.5;
@@ -1636,6 +1656,7 @@ function initializeFirstVisitHints() {
     { selector: '#random-game-button', text: 'Pick a surprise game from the full PleyZ library.' },
     { selector: '#recent-toggle-button', text: 'Find games you have played recently on this device.' },
     { selector: '#auth-action-button, #mobile-auth-action', text: 'Sign in to save your profile and PleyZ Score.' },
+    { selector: '[data-recommendation-mode="for-you"]', text: 'AI Based uses your gameplay history, likes, feedback, and recent activity to suggest games.' },
     { selector: '.pleyz-help-tip', text: 'Choose a mood to discover games that fit how you feel.' }
   ].map(hint => ({
     ...hint,
@@ -1710,6 +1731,9 @@ try {
   recommendationsReady = true;
   renderRecommendedGames();
   initializeDeferredHomeSections();
+  if (new URLSearchParams(location.search).get('random') === '1') {
+    window.setTimeout(() => launchRandomGame(), 350);
+  }
   initializeFirstVisitHints();
   window.dispatchEvent(new Event('pleyz-home-critical-ready'));
   if (new URLSearchParams(location.search).get('signin') === '1') {

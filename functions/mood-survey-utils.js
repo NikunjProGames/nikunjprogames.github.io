@@ -32,13 +32,29 @@ function normalizeSurveyAnswers(input, games) {
   return input.map(answer => {
     if (!answer || typeof answer !== 'object') throw new Error('A survey answer is invalid.');
     const gameId = String(answer.gameId || '');
+    if (!allowedIds.has(gameId) || seen.has(gameId)) {
+      throw new Error('A survey answer has an invalid or duplicate game.');
+    }
+    if (Array.isArray(answer.moods) && Array.isArray(answer.categories)) {
+      if (!answer.moods.length || answer.moods.some(value => !surveyMoods.has(String(value)))) {
+        throw new Error('Choose at least one valid mood for every game.');
+      }
+      if (answer.categories.some(value => !surveyCategories.has(String(value)))) {
+        throw new Error('Choose only valid categories.');
+      }
+      seen.add(gameId);
+      return {
+        gameId,
+        moods: [...new Set(answer.moods.map(String))],
+        categories: [...new Set(answer.categories.map(String))]
+      };
+    }
     const type = answer.type;
     const value = String(answer.value || '');
-    if (!allowedIds.has(gameId) || seen.has(gameId)
-      || (type === 'mood' && !surveyMoods.has(value))
+    if ((type === 'mood' && !surveyMoods.has(value))
       || (type === 'category' && !surveyCategories.has(value))
       || !['mood', 'category'].includes(type)) {
-      throw new Error('Choose one valid mood or category for every game.');
+      throw new Error('Choose a valid mood or category for every game.');
     }
     seen.add(gameId);
     return { gameId, type, value };

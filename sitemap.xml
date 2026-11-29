@@ -944,10 +944,7 @@
     <loc>https://nikunjprogames.github.io/physics-oddities-games/</loc>
     <lastmod>2026-10-30T10:49:26Z</lastmod>
   </url>
-  <url>
-    <loc>https://nikunjprogames.github.io/pleyz-picks-games/</loc>
-    <lastmod>2026-10-30T10:49:26Z</lastmod>
-  </url>
+
   <url>
     <loc>https://nikunjprogames.github.io/puzzle-games/</loc>
     <lastmod>2026-10-30T10:49:26Z</lastmod>
@@ -1011,5 +1008,8 @@
   <url>
     <loc>https://nikunjprogames.github.io/words-games/</loc>
     <lastmod>2026-10-30T10:49:26Z</lastmod>
+  </url>
+  <url>
+    <loc>https://nikunjprogames.github.io/pleyz-picks-games/</loc>
   </url>
 </urlset>

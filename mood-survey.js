@@ -62,7 +62,7 @@ const fallbackGames = [
 const draftStorageKey = 'pleyz_mood_survey_draft_v1';
 const recentGameStorageKey = 'pleyz_recent_game_activity';
 const dismissedStorageKey = 'pleyz_mood_survey_dismissed_at';
-const rewardCooldownMs = 30 * 24 * 60 * 60 * 1000;
+const rewardCooldownMs = 14 * 24 * 60 * 60 * 1000;
 const minimumSurveyDurationMs = 60 * 1000;
 
 function isFullscreen() {
@@ -273,7 +273,12 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
   };
   const classify = (type, value) => {
     const game = session.games[questionIndex];
-    answers[game.id] = { gameId: game.id, type, value };
+    const selected = answers[game.id] || { gameId: game.id, moods: [], categories: [] };
+    const values = type === 'mood' ? selected.moods : selected.categories;
+    const existingIndex = values.indexOf(value);
+    if (existingIndex >= 0) values.splice(existingIndex, 1);
+    else values.push(value);
+    answers[game.id] = selected;
     invite.querySelector('[data-invite-copy]').textContent = 'Thanks for helping us improve game discovery.';
     renderQuestion();
     writeDraft();
@@ -285,7 +290,8 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
       button.type = 'button';
       button.className = 'pleyz-mood-survey-option';
       button.textContent = label;
-      button.setAttribute('aria-pressed', String(selected?.type === type && selected.value === value));
+      const values = type === 'mood' ? selected?.moods : selected?.categories;
+      button.setAttribute('aria-pressed', String(Array.isArray(values) && values.includes(value)));
       button.addEventListener('click', () => classify(type, value));
       container.appendChild(button);
     });
@@ -309,7 +315,7 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
     dialog.querySelector('[data-back]').disabled = questionIndex === 0 || busy;
     const next = dialog.querySelector('[data-next]');
     next.textContent = questionIndex === 19 ? 'Submit & earn 100' : 'Next game';
-    next.disabled = !selected || busy;
+    next.disabled = busy || !selected || !Array.isArray(selected.moods) || !selected.moods.length;
     setStatus('');
   };
   const startOrResumeSession = async services => {

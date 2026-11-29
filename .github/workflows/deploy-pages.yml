@@ -50,17 +50,43 @@ jobs:
           python - <<'PY'
           import xml.etree.ElementTree as ET
           from urllib.parse import unquote, urlsplit
+          import html as html_lib
+          import re
+          from pathlib import Path
 
           path = "sitemap.xml"
           tree = ET.parse(path)
           root = tree.getroot()
           namespace = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+          video_namespace = "http://www.google.com/schemas/sitemap-video/1.1"
+          ET.register_namespace("video", video_namespace)
           ET.register_namespace("", namespace[1:-1])
           verification_path = "/google57b19170d71224df .html"
           for entry in list(root.findall(f"{namespace}url")):
               location = entry.find(f"{namespace}loc")
               if location is not None and unquote(urlsplit(location.text or "").path) == verification_path:
                   root.remove(entry)
+
+          for entry in root.findall(f"{namespace}url"):
+              location = entry.find(f"{namespace}loc")
+              if location is None:
+                  continue
+              page_path = unquote(urlsplit(location.text or "").path)
+              file_path = Path(page_path.lstrip("/"))
+              if not file_path.exists() or file_path.suffix.lower() != ".html":
+                  continue
+              source = file_path.read_text(encoding="utf-8", errors="replace")
+              video_match = re.search(r'<video[^>]+(?:src="([^"]+)")[^>]*>', source)
+              if not video_match:
+                  continue
+              video_url = html_lib.unescape(video_match.group(1))
+              title_match = re.search(r"<title[^>]*>(.*?)</title>", source, re.I | re.S)
+              poster_match = re.search(r'<video[^>]+poster="([^"]+)"', source, re.I)
+              title = html_lib.unescape(re.sub(r"<[^>]+>", "", title_match.group(1)).strip()) if title_match else "PleyZ gameplay video"
+              video_element = ET.SubElement(entry, f"{{{video_namespace}}}video")
+              ET.SubElement(video_element, f"{{{video_namespace}}}thumbnail_loc").text = html_lib.unescape(poster_match.group(1)) if poster_match else "https://nikunjprogames.github.io/icon-512.png"
+              ET.SubElement(video_element, f"{{{video_namespace}}}title").text = title[:100]
+              ET.SubElement(video_element, f"{{{video_namespace}}}content_loc").text = video_url
           ET.indent(tree, space="  ")
           tree.write(path, encoding="UTF-8", xml_declaration=True)
           PY

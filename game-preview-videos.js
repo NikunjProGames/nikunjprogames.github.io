@@ -70,5 +70,7 @@ window.PLEYZ_GAME_PREVIEW_VIDEOS = Object.freeze({
   "175": "https://static.playgama.com/p-video/7c09a2b122a74ffe9ded17185d5e38a5/orig_length_h320.mp4",
   "176": "https://static.playgama.com/p-video/0e0b3432ba48455bba8c7a1ae7690789/orig_length_h320.mp4",
   "177": "https://static.playgama.com/p-video/149af4177b9f431bba0b4da256512f6b/orig_length_h320.mp4",
-  "179": "https://static.playgama.com/p-video/967797b5f82241c7ad77e3e35b582adb/orig_length_h320.mp4"
+  "179": "https://static.playgama.com/p-video/967797b5f82241c7ad77e3e35b582adb/orig_length_h320.mp4",
+  "200": "https://static.playgama.com/p-video/04b1c3dcca7e466da3c3219604a40f17/orig_length_h320.mp4",
+  "260": "https://static.playgama.com/p-video/100a7073f49e40e1a46f43caf468f1ba/orig_length_h320.mp4"
 });

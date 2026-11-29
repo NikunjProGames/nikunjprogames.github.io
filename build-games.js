@@ -5,6 +5,7 @@ const categoryTaxonomy = require('./game-category-taxonomy.js');
 const createPlaygamaVideoUrl = require('./playgama-video-url.js');
 const generateGamePreviewVideos = require('./generate-game-preview-videos.js');
 const createGameSeoDescription = require('./game-seo-description.js');
+require('./build-js-db');
 
 // 1. Point to your sample JSON file
 const FEED_FILE = 'feed.json';
@@ -1057,7 +1058,23 @@ function buildCategoryPages(feedGames) {
     { name: 'Chill & Casual', theme: 'chill', description: 'Choose a casual game for a relaxed, low-pressure play session.', terms: ['casual', 'cozy', 'relax', 'idle'] },
     { name: 'Tactical Strategy', theme: 'tactical', description: 'Browse strategy, defense, and tower games that reward careful planning.', terms: ['tactical', 'strategy', 'defense', 'tower'] },
     { name: 'New in 2026', theme: 'fresh', description: 'Explore games featured in PleyZ’s 2026 collection.', select: game => (game.tags || []).some(tag => String(tag).trim().toLowerCase() === '2026 games') },
-    { name: 'PleyZ Picks', theme: 'default', description: 'Browse games selected for the PleyZ Picks collection.', select: game => trendingIds.has(game.id) }
+    {
+      name: 'PleyZ Picks',
+      theme: 'default',
+      description: 'Browse games selected for the PleyZ Picks collection.',
+      select: game => trendingIds.has(game.id) || [
+        'Plants vs Zombies Hybrids',
+        'Holemart',
+        'City Bus Simulator Driving Games',
+        'Knights Arena - Castle Defense',
+        'Plants vs Zombies Fusion Edition',
+        'Crime And Vice City Police',
+        'Basketball Stars',
+        'Merge Fruit Characters',
+        'Crowd Rush',
+        'Steal An Egg - Grow Animals'
+      ].some(name => name.toLowerCase() === String(game.name).toLowerCase())
+    }
   ];
 
   curatedCategories.forEach(category => {
