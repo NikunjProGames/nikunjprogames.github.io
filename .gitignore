@@ -11,6 +11,7 @@ service-account*.json
 *.keystore
 firebase-debug.log
 firestore-debug.log
+catalog-submission-index-*.html
 node_modules
 dist
 build

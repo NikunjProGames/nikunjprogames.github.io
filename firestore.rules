@@ -115,7 +115,6 @@ service cloud.firestore {
       let leaderboardPath = /databases/$(database)/documents/leaderboard/$(uid);
       let sessionPath = /databases/$(database)/documents/moodSurveyClientSessions/$(uid);
       let profile = get(userPath).data;
-      let leaderboard = get(leaderboardPath).data;
       let updatedProfile = getAfter(userPath).data;
       let updatedLeaderboard = getAfter(leaderboardPath).data;
       let completedSession = getAfter(sessionPath).data;
