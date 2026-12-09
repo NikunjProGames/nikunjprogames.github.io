@@ -33,8 +33,7 @@
   ].join(',');
   const cardTiltSelector = [
     '.page-shell .related-game',
-    'body.pleyz-legacy-game-page #pleyz-standard-game .related-game',
-    '.game-card'
+    'body.pleyz-legacy-game-page #pleyz-standard-game .related-game'
   ].join(',');
   const revealSelector = [
     '.page-shell .game-layout',
@@ -60,6 +59,7 @@
 
     elementsWithin(root, retroButtonSelector).forEach(element => {
       if (element.closest('.game-shell, .game-viewport, [data-pleyz-game-runtime], .recent-panel')) return;
+      if (element.matches('#recommendations .mood-option, #recommendations .recommendation-mode')) return;
       element.classList.add('pleyz-retro-button');
     });
   }
@@ -98,13 +98,8 @@
         const maxTilt = kind === 'pleyz-card-tilt' ? 10 : 4.5;
         const tiltX = `${(-y * maxTilt).toFixed(2)}deg`;
         const tiltY = `${(x * maxTilt).toFixed(2)}deg`;
-        if (element.matches('.game-card')) {
-          element.style.setProperty('--tilt-x', tiltX);
-          element.style.setProperty('--tilt-y', tiltY);
-        } else {
-          element.style.setProperty('--pleyz-tilt-x', tiltX);
-          element.style.setProperty('--pleyz-tilt-y', tiltY);
-        }
+        element.style.setProperty('--pleyz-tilt-x', tiltX);
+        element.style.setProperty('--pleyz-tilt-y', tiltY);
         if (kind === 'pleyz-button-tilt') {
           element.style.setProperty('--pleyz-depth-x', `${(x * 1.4).toFixed(2)}px`);
           element.style.setProperty('--pleyz-depth-y', `${(y * 1.4).toFixed(2)}px`);
@@ -118,8 +113,6 @@
       pointerFrames.delete(element);
       element.style.removeProperty('--pleyz-tilt-x');
       element.style.removeProperty('--pleyz-tilt-y');
-      element.style.removeProperty('--tilt-x');
-      element.style.removeProperty('--tilt-y');
       element.style.removeProperty('--pleyz-depth-x');
       element.style.removeProperty('--pleyz-depth-y');
       element.style.removeProperty('--pleyz-text-glow-x');
@@ -155,7 +148,6 @@
     ].join(',')).forEach(element => {
       if (element.closest('.recent-panel, #pleyz-category-rail')) return;
       if (element.matches(cardTiltSelector)) {
-        if (element.matches('.game-card') && element.closest('#games-grid, #recommended-grid, #popular-country-grid')) return;
         bindPointerEffect(element, 'pleyz-card-tilt');
       } else if (element.matches('.pleyz-retro-button')) {
         bindPointerEffect(element, 'pleyz-button-tilt');

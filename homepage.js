@@ -1,191 +1,5 @@
 
 /* ============================================================
-   SYNTHWAVE BACKGROUND
-============================================================ */
-(function() {
-  const canvas = document.getElementById('bg-canvas');
-  const skipAnimatedBackground = window.matchMedia('(max-width: 768px)').matches
-    || navigator.connection?.saveData === true;
-  const lowPowerDevice = navigator.connection?.saveData === true
-    || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
-  if (lowPowerDevice) document.documentElement.classList.add('low-power-device');
-  if (!canvas || skipAnimatedBackground || lowPowerDevice) {
-    if (canvas) canvas.hidden = true;
-    return;
-  }
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const meteors = [];
-  const maxMeteors = 3;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const animateBackground = !reducedMotion;
-  let offset = 0;
-  let nextMeteorIn = 0.8;
-  let lastFrameTime = 0;
-  let frameId = 0;
-  let width = 0;
-  let height = 0;
-  let horizonY = 0;
-  let vanishX = 0;
-  let pointerX = 0;
-  let pointerY = 0;
-  let pointerDriftX = 0;
-  let pointerDriftY = 0;
-
-  function resizeCanvas() {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    horizonY = height * 0.52;
-    vanishX = width / 2 + pointerX * 8;
-    canvas.width = width;
-    canvas.height = height;
-  }
-
-  function spawnMeteor() {
-    if (meteors.length >= maxMeteors) return;
-    const startY = horizonY * (0.08 + Math.random() * 0.62);
-    const speed = 220 + Math.random() * 140;
-    const travel = width + 180;
-    meteors.push({
-      x: -90,
-      y: startY,
-      startY,
-      endY: horizonY * (0.08 + Math.random() * 0.62),
-      speed,
-      travel,
-      arc: (Math.random() - 0.5) * Math.min(100, horizonY * 0.32),
-      wave: 8 + Math.random() * 18,
-      phase: Math.random() * Math.PI * 2,
-      length: 90 + Math.random() * 90,
-      depth: 0.45 + Math.random() * 0.55,
-      tone: Math.random() < 0.48 ? '199,125,255' : '90,224,255',
-      age: 0,
-      lifetime: travel / speed
-    });
-  }
-
-  function drawMeteors(deltaSeconds) {
-    nextMeteorIn -= deltaSeconds;
-    if (nextMeteorIn <= 0) {
-      spawnMeteor();
-      nextMeteorIn = 1.4 + Math.random() * 1.8;
-    }
-
-    for (let index = meteors.length - 1; index >= 0; index -= 1) {
-      const meteor = meteors[index];
-      meteor.age += deltaSeconds;
-      meteor.x = -90 + meteor.speed * meteor.age + pointerX * meteor.depth * 8
-        + pointerDriftX * meteor.depth * 3;
-      const progress = Math.min(1, meteor.age / meteor.lifetime);
-      const smoothArc = Math.sin(progress * Math.PI);
-      const wave = Math.sin(progress * Math.PI * 2 + meteor.phase) - Math.sin(meteor.phase);
-      meteor.y = meteor.startY + (meteor.endY - meteor.startY) * progress
-        + meteor.arc * smoothArc + meteor.wave * wave
-        + pointerY * meteor.depth * 6 + pointerDriftY * meteor.depth * 2;
-      const verticalSlope = ((meteor.endY - meteor.startY)
-        + meteor.arc * Math.PI * Math.cos(progress * Math.PI)
-        + meteor.wave * Math.PI * 2 * Math.cos(progress * Math.PI * 2 + meteor.phase))
-        / meteor.travel;
-      const fadeIn = Math.min(1, meteor.age / 0.14);
-      const fadeOut = Math.min(1, (meteor.lifetime - meteor.age) / 0.25);
-      const alpha = Math.max(0, Math.min(fadeIn, fadeOut));
-      const tailX = meteor.x - meteor.length;
-      const tailY = meteor.y - verticalSlope * meteor.length;
-      const trail = ctx.createLinearGradient(meteor.x, meteor.y, tailX, tailY);
-      trail.addColorStop(0, `rgba(255,255,255,${alpha})`);
-      trail.addColorStop(0.2, `rgba(${meteor.tone},${alpha * 0.82})`);
-      trail.addColorStop(1, `rgba(${meteor.tone},0)`);
-      ctx.strokeStyle = trail;
-      ctx.lineWidth = 2.2 + meteor.depth * 2;
-      ctx.beginPath();
-      ctx.moveTo(meteor.x, meteor.y);
-      ctx.lineTo(tailX, tailY);
-      ctx.stroke();
-      ctx.strokeStyle = `rgba(${meteor.tone},${alpha * 0.26})`;
-      ctx.lineWidth = 5 + meteor.depth * 4;
-      ctx.stroke();
-      ctx.strokeStyle = trail;
-      ctx.lineWidth = 1 + meteor.depth * 1.1;
-      ctx.stroke();
-      ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-      ctx.beginPath();
-      ctx.arc(meteor.x, meteor.y, 1 + meteor.depth, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (meteor.age >= meteor.lifetime
-        || meteor.x < -meteor.length || meteor.x > width + meteor.length
-        || meteor.y < -meteor.length || meteor.y > height + meteor.length) {
-        meteors.splice(index, 1);
-      }
-    }
-  }
-
-  function drawMovingGrid(deltaSeconds) {
-    offset = (offset + deltaSeconds * 0.72) % 1;
-    pointerDriftX *= 0.9;
-    pointerDriftY *= 0.9;
-    for (let row = 1; row <= 24; row += 1) {
-      const depth = row - offset;
-      if (depth <= 0.01) continue;
-      const perspective = 1 / depth;
-      if (perspective > 1) continue;
-      const y = horizonY + perspective * (height - horizonY);
-      const halfWidth = perspective * width / 2;
-      const alpha = Math.min(perspective * 0.65, 0.52);
-      ctx.strokeStyle = row % 4 === 0
-        ? `rgba(0,191,255,${alpha.toFixed(3)})`
-        : `rgba(139,0,255,${(alpha * 0.85).toFixed(3)})`;
-      ctx.lineWidth = Math.max(perspective * 1.3, 0.35);
-      ctx.beginPath();
-      ctx.moveTo(vanishX - halfWidth, y);
-      ctx.lineTo(vanishX + halfWidth, y);
-      ctx.stroke();
-    }
-  }
-
-  function drawFrame(timestamp) {
-    frameId = 0;
-    if (document.hidden) return;
-    if (timestamp - lastFrameTime < 40) {
-      frameId = requestAnimationFrame(drawFrame);
-      return;
-    }
-    const deltaSeconds = lastFrameTime ? Math.min((timestamp - lastFrameTime) / 1000, 0.1) : 0.04;
-    lastFrameTime = timestamp;
-    ctx.clearRect(0, 0, width, height);
-    drawMovingGrid(deltaSeconds);
-    if (animateBackground) drawMeteors(deltaSeconds);
-    if (animateBackground) frameId = requestAnimationFrame(drawFrame);
-  }
-
-  function startAnimation() {
-    lastFrameTime = 0;
-    if (animateBackground && !frameId) frameId = requestAnimationFrame(drawFrame);
-    else if (!animateBackground) drawFrame(performance.now());
-  }
-
-  window.addEventListener('resize', () => {
-    resizeCanvas();
-    startAnimation();
-  }, { passive: true });
-  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    window.addEventListener('pointermove', event => {
-      if (event.pointerType !== 'mouse') return;
-      pointerX = (event.clientX / Math.max(width, 1) - 0.5) * 2;
-      pointerY = (event.clientY / Math.max(height, 1) - 0.5) * 2;
-      pointerDriftX = Math.max(-1, Math.min(1, (event.movementX || 0) / 30));
-      pointerDriftY = Math.max(-1, Math.min(1, (event.movementY || 0) / 30));
-      vanishX = width / 2 + pointerX * 8;
-    }, { passive: true });
-  }
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) startAnimation();
-  });
-  resizeCanvas();
-  startAnimation();
-})();
-
-/* ============================================================
    GAME DATA
 ============================================================ */
 const GAMES = (() => {
@@ -368,8 +182,6 @@ async function submitRecommendationFeedback(button) {
 function bindGameGrid(grid) {
   if (grid.dataset.eventsBound === 'true') return;
   grid.dataset.eventsBound = 'true';
-  let tiltFrame = 0;
-  let pendingTilt = null;
   grid.addEventListener('click', event => {
     const helpfulButton = event.target.closest('[data-recommendation-helpful]');
     if (helpfulButton && grid.id === 'recommended-grid') {
@@ -398,43 +210,7 @@ function bindGameGrid(grid) {
     if (card && grid.contains(card) && !card.contains(event.relatedTarget)) {
       stopGameVideoPreview(card);
     }
-    const tiltedCard = event.target.closest('.game-card');
-    if (tiltedCard && grid.contains(tiltedCard) && !tiltedCard.contains(event.relatedTarget)) {
-      if (pendingTilt?.card === tiltedCard) {
-        pendingTilt = null;
-        if (tiltFrame) cancelAnimationFrame(tiltFrame);
-        tiltFrame = 0;
-      }
-      tiltedCard.style.removeProperty('--tilt-x');
-      tiltedCard.style.removeProperty('--tilt-y');
-      tiltedCard.style.removeProperty('--image-x');
-      tiltedCard.style.removeProperty('--image-y');
-    }
   });
-  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches
-    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    && !document.documentElement.classList.contains('low-power-device')) {
-    grid.addEventListener('pointermove', event => {
-      if (event.pointerType !== 'mouse') return;
-      const card = event.target.closest('.game-card');
-      if (!card || !grid.contains(card)) return;
-      pendingTilt = { card, clientX: event.clientX, clientY: event.clientY };
-      if (tiltFrame) return;
-      tiltFrame = requestAnimationFrame(() => {
-        tiltFrame = 0;
-        const pointer = pendingTilt;
-        pendingTilt = null;
-        if (!pointer || !grid.contains(pointer.card)) return;
-        const bounds = pointer.card.getBoundingClientRect();
-        const x = (pointer.clientX - bounds.left) / Math.max(bounds.width, 1) - 0.5;
-        const y = (pointer.clientY - bounds.top) / Math.max(bounds.height, 1) - 0.5;
-        pointer.card.style.setProperty('--tilt-x', `${(-y * 10).toFixed(2)}deg`);
-        pointer.card.style.setProperty('--tilt-y', `${(x * 10).toFixed(2)}deg`);
-        pointer.card.style.setProperty('--image-x', `${(-x * 7).toFixed(1)}px`);
-        pointer.card.style.setProperty('--image-y', `${(-y * 6).toFixed(1)}px`);
-      });
-    });
-  }
 }
 
 /* ============================================================
@@ -1240,7 +1016,11 @@ function updateAuthUI() {
       footerAuthButton.textContent = 'Account / Profile';
       footerAuthButton.onclick = openAccountPage;
     }
-    if (mobileAuthButton) mobileAuthButton.innerHTML = '<i class="fas fa-user"></i><span>Account</span>';
+    if (mobileAuthButton) {
+      mobileAuthButton.innerHTML = '<i class="fas fa-user"></i><span>Account</span>';
+      mobileAuthButton.setAttribute('aria-label', 'Open your PleyZ profile.');
+      mobileAuthButton.dataset.hint = 'Open your account and PleyZ progress.';
+    }
   } else {
     userDisplay.textContent = '';
     userDisplay.style.display = 'none';
@@ -1255,7 +1035,11 @@ function updateAuthUI() {
       footerAuthButton.textContent = 'Login';
       footerAuthButton.onclick = openLoginModal;
     }
-    if (mobileAuthButton) mobileAuthButton.innerHTML = '<i class="fas fa-user"></i><span>Login</span>';
+    if (mobileAuthButton) {
+      mobileAuthButton.innerHTML = '<i class="fas fa-user"></i><span>Login</span>';
+      mobileAuthButton.setAttribute('aria-label', 'Sign in or create an account to save your profile.');
+      mobileAuthButton.dataset.hint = 'Sign in to save your profile and game progress.';
+    }
   }
   renderRecentGamesPanel();
   renderRecommendedGames();

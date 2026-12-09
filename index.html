@@ -16,11 +16,6 @@
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
 
-  <link rel="preload" as="image" href="/assets/background/synthwave-desktop.webp" media="(min-width: 769px) and (max-aspect-ratio: 199/100)" fetchpriority="high" />
-  <link rel="preload" as="image" href="/assets/background/synthwave-ultrawide.webp" media="(min-width: 1800px) and (min-aspect-ratio: 2/1)" fetchpriority="high" />
-  <link rel="preload" as="image" href="/assets/background/synthwave-mobile.webp" media="(max-width: 768px) and (orientation: portrait)" fetchpriority="high" />
-  <link rel="preload" as="image" href="/assets/background/synthwave-desktop.webp" media="(max-width: 768px) and (orientation: landscape)" fetchpriority="high" />
-
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
   <link rel="icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -186,6 +181,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet" /></noscript>
+  <link id="pleyz-redesign-stylesheet" rel="stylesheet" href="/pleyz-redesign.css?v=20261209a" />
   <link rel="stylesheet" href="/site-interactions.css?v=2d-motion-20261125b" />
   <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" /></noscript>
@@ -226,33 +222,6 @@
       touch-action: pan-y;
       -webkit-tap-highlight-color: transparent;
       overscroll-behavior-y: contain;
-    }
-
-    /* ============================================================
-       SYNTHWAVE BACKGROUND
-    ============================================================ */
-    #background-scene,
-    #background-scene img {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-    }
-    #background-scene {
-      z-index: -2;
-      overflow: hidden;
-      background: var(--bg);
-    }
-    #background-scene img {
-      object-fit: cover;
-    }
-    #bg-canvas {
-      position: fixed;
-      top: 0; left: 0;
-      width: 100vw; height: 100vh;
-      pointer-events: none;
-      z-index: -1;
     }
 
     /* ============================================================
@@ -1420,9 +1389,6 @@
     .ad-wrap { padding: 1.5rem 2rem; }
 
     @media (max-width: 768px) {
-      #background-scene { opacity: 0.52; }
-      #bg-canvas { opacity: 0.52; }
-
       .trending-card { backdrop-filter: none; }
 
       header { padding: 0 0.8rem; height: 58px; }
@@ -1580,7 +1546,7 @@
  
 </head>
 
-<body>
+<body class="pleyz-homepage">
 <a class="skip-link" href="#main-content">Skip to content</a>
 <!-- LEFT SIDEBAR: categories -->
 <aside id="sidebar" aria-label="Game categories">
@@ -1675,28 +1641,6 @@
 })();
 </script>
 
-<!-- Static synthwave scene image with a transparent animated grid and meteor overlay. -->
-<picture id="background-scene" aria-hidden="true">
-  <source
-    media="(min-width: 1800px) and (min-aspect-ratio: 2/1)"
-    srcset="/assets/background/synthwave-ultrawide.webp"
-    type="image/webp"
-  />
-  <source
-    media="(max-width: 768px) and (orientation: portrait)"
-    srcset="/assets/background/synthwave-mobile.webp"
-    type="image/webp"
-  />
-  <img
-    src="/assets/background/synthwave-desktop.webp"
-    alt=""
-    width="2560"
-    height="1440"
-    decoding="async"
-    fetchpriority="high"
-  />
-</picture>
-<canvas id="bg-canvas"></canvas>
 <div class="site-loader" id="site-loader" role="status" aria-live="polite">
   <span class="site-loader-spinner" aria-hidden="true"><span class="site-loader-spinner-track"><span class="site-loader-square"></span><span class="site-loader-square"></span><span class="site-loader-square"></span><span class="site-loader-square"></span><span class="site-loader-square"></span><span class="site-loader-square"></span><span class="site-loader-square"></span></span></span>
   <span class="site-loader-mark">PleyZ</span>
@@ -1712,6 +1656,14 @@
   <h1 class="site-brand">
     <a href="#trending" class="logo">PleyZ<span class="logo-tagline"> - Games Worth Playing</span></a>
   </h1>
+
+  <nav class="primary-navigation" aria-label="Primary">
+    <a href="#trending">Discover</a>
+    <a href="#games">Games</a>
+    <a href="#leaderboard">Leaderboard</a>
+    <a href="/faq.html">FAQ</a>
+    <a href="/pleyz-guide.html">How PleyZ works</a>
+  </nav>
 
   <div class="nav-actions">
     <button id="random-game-button" class="btn btn-outline" type="button" aria-label="Play a random game" data-hint="Jump straight into a surprise pick from the game library.">
@@ -1737,7 +1689,7 @@
       <i class="fas fa-download" aria-hidden="true"></i> Install
     </button>
     <button class="btn btn-outline" id="auth-action-button" onclick="openLoginModal()" aria-label="Sign in or create an account to save your profile." data-hint="Sign in to save your profile and game progress.">
-      <i class="fas fa-user"></i> Login
+      <i class="fas fa-user"></i> Sign In
     </button>
     <a class="btn btn-outline developer-nav-link" href="/developers.html"><span class="developer-nav-full">For Developers</span><span class="developer-nav-short">Dev</span></a>
     <button id="profile-avatar-button" type="button" onclick="openAccountPage()" aria-label="Open my account" title="Open my account"></button>
@@ -1770,13 +1722,13 @@
       <p class="mood-discovery-kicker">Find a game for how you feel
         <button class="pleyz-help-tip" type="button" aria-label="What is mood discovery?" data-hint="Choose a mood to get a focused set of games, or switch to AI Based for personal recommendations.">?</button>
       </p>
-      <h2 class="section-title mood-discovery-title" id="recommendations-heading">Play Games According to Your Mood on PleyZ</h2>
+      <h2 class="section-title mood-discovery-title" id="recommendations-heading">Play Mood-Based Games for Free</h2>
       <div class="section-underline"></div>
       <p class="discovery-copy" id="recommendations-caption">Choose a mood to find a game for how you feel.</p>
     </div>
   </div>
   <div class="recommendation-mode-switch" role="group" aria-label="Choose how games are recommended">
-    <button class="recommendation-mode is-active" type="button" data-recommendation-mode="mood" aria-controls="mood-options recommended-grid" aria-pressed="true"><span aria-hidden="true">✦</span> Play by mood</button>
+    <button class="recommendation-mode is-active" type="button" data-recommendation-mode="mood" aria-controls="mood-options recommended-grid" aria-pressed="true"><span aria-hidden="true">✦</span> Mood Based</button>
     <button class="recommendation-mode" type="button" data-recommendation-mode="for-you" aria-controls="recommended-grid" aria-pressed="false" title="AI-based picks use your signed-in play history, likes, feedback, and recent activity."><span aria-hidden="true">◎</span> AI Based</button>
   </div>
   <div class="mood-options" id="mood-options" role="group" aria-label="Choose a gaming mood">
@@ -1990,6 +1942,8 @@
         <li><a id="liked-games-footer-link" class="pleyz-retro-button" href="/liked-games.html">Liked Games</a></li>
         <li><button class="footer-auth-button" id="footer-auth-button" type="button" onclick="openLoginModal()">Login</button></li>
         <li><a href="about-us.html">About</a></li>
+        <li><a href="/faq.html">FAQ</a></li>
+        <li><a href="/pleyz-guide.html">How PleyZ works</a></li>
       </ul>
     </div>
     <div class="footer-links">
@@ -2107,6 +2061,7 @@
 <script defer src="/image-loading.js"></script>
 <script defer src="/site-interactions.js?v=2d-motion-20261125b"></script>
 <script type="module" src="/pleyz-effects.js?v=2d-motion-20261125b"></script>
+<script defer src="/site-shell.js"></script>
 <script type="module">
   // Import the functions you need from the SDKs you need
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js";
@@ -3063,19 +3018,7 @@ setTimeout(() => {
   @media (max-width: 360px) {
     #recommendations .mood-option { min-height: 56px; }
   }
-  .game-card {
-    transform: perspective(720px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-    transition: transform 260ms cubic-bezier(.2,.8,.2,1);
-    transform-style: preserve-3d;
-  }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .game-card:hover,
-    .game-card:focus-visible {
-      transform: perspective(720px) translateY(-4px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-    }
-  }
-  .game-card:active { transform: perspective(720px) scale(0.985) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); }
-  .game-thumb { border-radius: 16px; transform-style: preserve-3d; }
+  .game-thumb { border-radius: 16px; }
   .game-thumb img.custom-game-image { transition: transform 280ms cubic-bezier(.2,.8,.2,1); }
   .btn { border-radius: 10px; transition: transform 220ms ease, box-shadow 220ms ease, background 220ms ease, translate 180ms ease; }
   .scroll-reveal {
@@ -3086,15 +3029,6 @@ setTimeout(() => {
   }
   .scroll-reveal.is-visible { opacity: 1; transform: none; }
   .game-card.scroll-reveal { transition: opacity 520ms ease, transform 620ms cubic-bezier(.2,.75,.25,1); }
-  .game-card.scroll-reveal.is-visible { transform: perspective(720px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .game-card.scroll-reveal.is-visible:hover,
-    .game-card.scroll-reveal.is-visible:focus-visible {
-      transform: perspective(720px) translateY(-4px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-    }
-    .game-card.scroll-reveal.is-visible:active { transform: perspective(720px) scale(0.985) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); }
-  }
-
   .random-game-dialog {
     position: fixed;
     inset: 50% auto auto 50%;

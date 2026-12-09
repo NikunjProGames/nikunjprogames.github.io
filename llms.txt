@@ -18,11 +18,14 @@ PleyZ brings a catalog of more than 250 browser games, mood-based discovery, bro
 - **Notifications:** The notification center provides updates and recommendation notices. Browser push notifications are optional, require explicit opt-in, and depend on browser/device support and the required backend being enabled.
 - **Installable web app:** PleyZ can be installed as a progressive web app in supported browsers. The app shell may be available offline, but games require an internet connection.
 - **Game developer submissions:** Developers can learn how to submit browser games to PleyZ for consideration.
+- **Platform guide and FAQ:** Learn how discovery, accounts, PleyZ Score, and game submissions work.
 
 ## Main pages
 
 - [Homepage](https://nikunjprogames.github.io/): Mood discovery, curated picks, popular games, search, categories, and game catalog.
 - [About PleyZ](https://nikunjprogames.github.io/about-us.html): Platform background and features.
+- [Frequently asked questions](https://nikunjprogames.github.io/faq.html): Answers about games, accounts, PleyZ Score, submissions, and support.
+- [How PleyZ works](https://nikunjprogames.github.io/pleyz-guide.html): A guide to game discovery, score, submissions, and contacting PleyZ.
 - [Liked Games](https://nikunjprogames.github.io/liked-games.html): Saved games list.
 - [Player account](https://nikunjprogames.github.io/account.html): Player profile and progress.
 - [Developer submissions](https://nikunjprogames.github.io/developers.html): Information for game developers.

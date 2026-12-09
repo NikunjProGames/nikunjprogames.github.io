@@ -6,13 +6,18 @@ Welcome to **PleyZ**, an independently developed browser gaming platform built a
 
 PleyZ combines game pages with available descriptions and controls, mood-based discovery, personalized recommendations, and optional player accounts. Signed-in players can earn PleyZ Score and join the leaderboard; browsing and gameplay remain available without an account.
 
+## Player information
+
+* [Frequently asked questions](./faq.html)
+* [How PleyZ works: discovery, PleyZ Score, and game submissions](./pleyz-guide.html)
+
 ---
 
 ## 🚀 Key Features
 
 * **Curated catalog:** Explore browser games across genres, with categories and game details that help you choose what to play.
 * **Personal discovery:** Find games by mood and get recommendations based on your own play history and preferences when signed in.
-* **3D mood discovery:** Choose a mood using real, touch-responsive 3D controls, with the original accessible buttons and filtering retained.
+* **Mood discovery:** Choose a mood using accessible, touch-friendly controls and browse a focused set of game suggestions.
 * **Player accounts:** Create a free profile, earn PleyZ Score on eligible game opens or by completing the optional 20-game discovery survey, and appear on the leaderboard.
 * **Browser-first play:** Play supported titles without installing a separate app; individual games may have their own device requirements or loading times.
 * **PleyZ Originals:** The catalog includes original projects created for PleyZ, alongside other browser games.
