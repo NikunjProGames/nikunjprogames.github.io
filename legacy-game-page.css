@@ -1,10 +1,10 @@
 #pleyz-standard-game {
-  --legacy-panel: rgba(255,255,255,0.06);
-  --legacy-border: rgba(255,255,255,0.12);
-  --legacy-text: #f4f4ff;
-  --legacy-muted: #aab0c4;
-  --legacy-accent: #00bfff;
-  --legacy-purple: #8b00ff;
+  --legacy-panel: var(--pleyz-panel, rgba(25, 28, 76, .84));
+  --legacy-border: var(--pleyz-line, rgba(111, 143, 255, .22));
+  --legacy-text: var(--pleyz-white, #f4f5ff);
+  --legacy-muted: var(--pleyz-muted, #bdc3e3);
+  --legacy-accent: var(--pleyz-cyan, #3ce5ff);
+  --legacy-purple: var(--pleyz-violet, #a64fff);
   max-width: 1540px;
   margin: 0 auto;
   padding: 16px 16px 36px;
@@ -19,7 +19,11 @@ body.pleyz-legacy-game-page {
   overflow-x: hidden !important;
   overflow-y: auto !important;
   position: static !important;
-  background: linear-gradient(135deg, #070911, #111826) !important;
+  background-color: var(--pleyz-night-deep, #090b22) !important;
+  background-image:
+    radial-gradient(ellipse at 16% 2%, rgba(52, 74, 190, .25), transparent 38rem),
+    radial-gradient(ellipse at 91% 18%, rgba(82, 43, 175, .18), transparent 34rem),
+    linear-gradient(160deg, #11143b 0%, #0c0e2b 52%, #090b22 100%) !important;
   color: #f4f4ff;
 }
 
@@ -43,10 +47,10 @@ body.pleyz-legacy-game-page { touch-action: pan-y !important; }
   padding: 10px 14px;
   margin-bottom: 14px;
   border: 1px solid var(--legacy-border);
-  border-radius: 8px;
-  background: rgba(7,9,17,.9);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(36, 40, 93, .9), rgba(17, 20, 56, .94));
   backdrop-filter: blur(12px);
-  box-shadow: 0 8px 24px rgba(0,0,0,.22);
+  box-shadow: 0 12px 34px rgba(2, 4, 20, .22);
 }
 #pleyz-standard-game .topbar h1 { order: 0; flex: 1 1 auto; margin: 0; font: 700 clamp(1rem, 1.6vw, 1.3rem)/1.2 'Orbitron', sans-serif; }
 #pleyz-standard-game .site-brand { color: var(--legacy-text); font: 700 .86rem 'Orbitron', sans-serif; white-space: nowrap; }
@@ -67,7 +71,7 @@ body.pleyz-legacy-game-page { touch-action: pan-y !important; }
   font: 700 .84rem 'Rajdhani', sans-serif;
   cursor: pointer;
 }
-#pleyz-standard-game .btn.primary { border-color: transparent; background: linear-gradient(90deg, var(--legacy-purple), var(--legacy-accent)); }
+#pleyz-standard-game .btn.primary { border-color: transparent; background: linear-gradient(110deg, #a647e9, #6558f7); }
 #pleyz-standard-game .btn:hover,
 #pleyz-standard-game .btn:focus-visible { border-color: var(--legacy-accent); outline: 2px solid rgba(0,191,255,.35); outline-offset: 2px; }
 #pleyz-standard-game .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
@@ -78,9 +82,9 @@ body.pleyz-legacy-game-page { touch-action: pan-y !important; }
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--legacy-border);
-  border-radius: 8px;
+  border-radius: 18px;
   background: #000;
-  box-shadow: 0 14px 40px rgba(0,0,0,.35);
+  box-shadow: 0 20px 52px rgba(1, 3, 19, .45), 0 0 26px rgba(71, 139, 255, .1);
 }
 #pleyz-standard-game .game-frame > iframe { display: block; width: 100%; height: 100%; min-height: 0; border: 0; background: #000; touch-action: auto; }
 #pleyz-standard-game .game-embed-fallback {
@@ -106,7 +110,7 @@ body.pleyz-legacy-game-page { touch-action: pan-y !important; }
 #pleyz-standard-game .game-frame:-webkit-full-screen { width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
 #pleyz-standard-game .game-frame:fullscreen iframe,
 #pleyz-standard-game .game-frame:-webkit-full-screen iframe { width: 100%; height: 100%; min-height: 0; }
-#pleyz-standard-game .game-action-bar { display: flex; justify-content: space-between; gap: 10px; margin-top: 7px; padding: 7px 9px; border: 1px solid var(--legacy-border); border-radius: 8px; background: rgba(255,255,255,.045); }
+#pleyz-standard-game .game-action-bar { display: flex; justify-content: space-between; gap: 10px; margin-top: 7px; padding: 7px 9px; border: 1px solid var(--legacy-border); border-radius: 12px; background: linear-gradient(145deg, rgba(25, 28, 76, .84), rgba(13, 15, 43, .9)); }
 #pleyz-standard-game .game-action-bar > .btn { flex: 0 0 auto; }
 #pleyz-standard-game .game-preferences { display: flex; gap: 4px; }
 #pleyz-standard-game .game-preferences button { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--legacy-border); border-radius: 7px; background: linear-gradient(145deg, rgba(26,35,53,.98), rgba(11,14,24,.98)); color: var(--legacy-muted); font-size: 1rem; line-height: 1; box-shadow: 0 2px 0 rgba(66,217,255,.72), 0 5px 0 rgba(76,45,113,.9), 0 8px 12px rgba(0,0,0,.28); cursor: pointer; }
@@ -117,9 +121,9 @@ body.pleyz-legacy-game-page { touch-action: pan-y !important; }
   margin-top: 16px;
   padding: 14px;
   border: 1px solid var(--legacy-border);
-  border-radius: 8px;
-  background: rgba(255,255,255,.05);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(25, 28, 76, .84), rgba(13, 15, 43, .9));
+  box-shadow: inset 0 1px 0 rgba(111, 143, 255, .12);
 }
 #pleyz-standard-game .info-card h2 { margin: 0 0 10px; font: 700 1.1rem 'Orbitron', sans-serif; }
 #pleyz-standard-game .info-card h3 { margin: 16px 0 6px; font: 700 .95rem 'Orbitron', sans-serif; }

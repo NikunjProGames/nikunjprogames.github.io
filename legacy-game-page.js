@@ -7,7 +7,8 @@
   const initialize = () => {
     if (document.getElementById('pleyz-standard-game')) return;
 
-    const iframe = [...document.querySelectorAll('iframe[src]')].find(frame => !frame.closest('.page-ad-section'));
+    const gameContainer = document.querySelector('.game-frame');
+    const iframe = gameContainer?.querySelector('iframe[src]') || null;
     const nativeGame = iframe ? null : document.querySelector('main.game-shell, .game-shell');
     if (!iframe && !nativeGame) {
       console.error('Legacy game page could not be standardized: no embedded or native game was found.');
