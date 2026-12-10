@@ -22,6 +22,8 @@
     const nameFromHeading = document.querySelector('h1')?.textContent?.trim() || '';
     const nameFromTitle = cleanTitle(document.title);
     const name = game?.name || (nativeGame ? nameFromTitle : cleanHeading(nameFromHeading) || nameFromTitle) || 'Browser Game';
+    const externalGameUrl = iframe ? getExternalGameUrl(iframe) : '';
+    const requiresExternalPlay = Boolean(externalGameUrl && isKnownNonEmbeddableHost(externalGameUrl));
     const description = game?.description || originalDescription || findUsefulParagraphs()[0] || `${name} is a browser game available to play on PleyZ.`;
     const usefulParagraphs = findUsefulParagraphs();
     const existingControls = findControls();
@@ -62,6 +64,7 @@
                 <button type="button" data-game-preference="dislike" aria-label="Dislike game" aria-pressed="false"><span aria-hidden="true">👎</span></button>
               </div>
               <button class="btn compact" type="button" data-fullscreen>Fullscreen</button>
+              <a class="btn" data-game-open target="_blank" rel="noopener noreferrer" hidden>Open in new tab</a>
             </div>
             <section class="info-card" aria-labelledby="legacy-about-heading">
               <h2 id="legacy-about-heading"></h2>
@@ -115,6 +118,29 @@
       gameFrame.appendChild(nativeGame);
       const nativeSupport = document.getElementById('toast');
       if (nativeSupport) root.appendChild(nativeSupport);
+    }
+    if (externalGameUrl) {
+      const openGameLink = root.querySelector('[data-game-open]');
+      openGameLink.href = externalGameUrl;
+      openGameLink.hidden = false;
+    }
+    if (requiresExternalPlay) {
+      gameFrame.classList.add('game-frame-external-only');
+      const fallback = document.createElement('div');
+      fallback.className = 'game-embed-fallback';
+      const heading = document.createElement('h2');
+      heading.textContent = 'This game opens on its provider’s site';
+      const message = document.createElement('p');
+      message.textContent = 'The provider does not allow this game to be embedded on PleyZ. Open it in a new tab to play.';
+      const link = document.createElement('a');
+      link.className = 'btn primary';
+      link.href = externalGameUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Open game';
+      fallback.append(heading, message, link);
+      gameFrame.appendChild(fallback);
+      root.querySelector('[data-fullscreen]').hidden = true;
     }
     root.querySelector('.topbar h1').textContent = name;
     root.querySelector('.game-preferences').dataset.gameId = String(game?.id ?? gamePath);
@@ -217,6 +243,22 @@
 
   function cleanTitle(text) {
     return text.split('|')[0].replace(/^PleyZ\s+/i, '').replace(/^Play\s+/i, '').trim();
+  }
+
+  function getExternalGameUrl(iframe) {
+    try {
+      const url = new URL(iframe.src, location.href);
+      return ['http:', 'https:'].includes(url.protocol) && url.origin !== location.origin
+        ? url.href
+        : '';
+    } catch (error) {
+      console.error('Could not resolve the game provider URL:', error);
+      return '';
+    }
+  }
+
+  function isKnownNonEmbeddableHost(url) {
+    return new URL(url).hostname === 'www.coolmathgames.com';
   }
 
   function normalizeText(text) {

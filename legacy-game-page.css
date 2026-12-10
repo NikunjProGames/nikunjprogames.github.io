@@ -73,6 +73,7 @@ body.pleyz-legacy-game-page { touch-action: pan-y !important; }
 #pleyz-standard-game .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
 #pleyz-standard-game .game-primary { min-width: 0; }
 #pleyz-standard-game .game-frame {
+  position: relative;
   height: clamp(380px, 68vh, 760px);
   min-height: 0;
   overflow: hidden;
@@ -82,6 +83,23 @@ body.pleyz-legacy-game-page { touch-action: pan-y !important; }
   box-shadow: 0 14px 40px rgba(0,0,0,.35);
 }
 #pleyz-standard-game .game-frame > iframe { display: block; width: 100%; height: 100%; min-height: 0; border: 0; background: #000; touch-action: auto; }
+#pleyz-standard-game .game-embed-fallback {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(35, 91, 190, .32), transparent 58%),
+    linear-gradient(135deg, #080d1b, #101a31);
+  text-align: center;
+}
+#pleyz-standard-game .game-embed-fallback h2 { margin: 0; font: 700 clamp(1.05rem, 2.4vw, 1.5rem) 'Orbitron', sans-serif; }
+#pleyz-standard-game .game-embed-fallback p { max-width: 38rem; margin: 0; color: var(--legacy-muted); line-height: 1.55; }
 #pleyz-standard-game .native-game-frame { height: auto; min-height: 0; overflow: visible; border: 0; background: transparent; box-shadow: none; }
 #pleyz-standard-game .native-game-frame > .game-shell { width: 100%; min-height: 100vh; }
 #pleyz-standard-game .game-frame:fullscreen,
