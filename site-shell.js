@@ -1,6 +1,7 @@
 (() => {
   const lowPowerDevice = navigator.connection?.saveData === true
-    || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
+    || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4)
+    || (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (lowPowerDevice) document.documentElement.classList.add('low-power-device');
   if (!document.body) return;
@@ -23,7 +24,7 @@
     document.head.appendChild(script);
   };
 
-  addStylesheet('pleyz-redesign-stylesheet', '/pleyz-redesign.css?v=20261209a');
+  addStylesheet('pleyz-redesign-stylesheet', '/pleyz-redesign.css?v=20261210b');
 
   if (!lowPowerDevice && !reducedMotion && !document.getElementById('pleyz-cosmic-scene')) {
     const scene = document.createElement('div');

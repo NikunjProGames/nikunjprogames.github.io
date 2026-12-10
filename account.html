@@ -46,6 +46,8 @@
     .metric { min-height: 126px; display: flex; flex-direction: column; justify-content: space-between; padding: 1rem; border-left: 2px solid var(--violet); background: linear-gradient(110deg, rgba(163,76,255,.09), rgba(66,217,255,.035)); }
     .metric span { color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
     .metric strong { font: 700 1.65rem 'Orbitron', sans-serif; }
+    .survey-entry-button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; margin-top: .35rem; padding: .55rem .9rem; border: 1px solid rgba(66,217,255,.42); border-radius: 10px; background: linear-gradient(125deg, rgba(48,131,198,.7), rgba(103,70,173,.76)); color: var(--text); font-weight: 700; text-decoration: none; }
+    .survey-entry-button:hover, .survey-entry-button:focus-visible { border-color: var(--cyan); }
     .account-note { margin-top: 1rem; color: var(--muted); font-size: .9rem; line-height: 1.45; }
     .text-link { color: var(--cyan); text-underline-offset: 3px; }
     .status { margin-top: 1rem; color: var(--muted); }
@@ -99,6 +101,8 @@
             <div class="metric"><span>Games played</span><strong id="account-games">0</strong></div>
             <div class="metric"><span>Leaderboard rank</span><strong id="account-rank">Unranked</strong></div>
           </div>
+          <a class="survey-entry-button" href="/?survey=1">Take the discovery survey (+100)</a>
+          <p class="account-note">The optional survey classifies 20 games. Its 100-point reward is available once every 14 days; eligibility is checked when you start.</p>
           <p class="account-note">Your leaderboard position is available on the <a class="text-link" href="/#leaderboard">PleyZ leaderboard</a>.</p>
         </section>
       </div>

@@ -156,7 +156,9 @@ function addStyles() {
     .pleyz-mood-survey-invite[hidden] { display:none !important; }
     .pleyz-mood-survey-invite strong { display:block; font:700 14px Orbitron,sans-serif; letter-spacing:.02em; }
     .pleyz-mood-survey-invite p { grid-column:1; margin:4px 0 0; color:#c2bad3; }
-    .pleyz-mood-survey-invite button { grid-column:2; grid-row:1 / span 2; border:1px solid #d5aeff; border-radius:9px; padding:10px 13px; background:linear-gradient(140deg,#a84dff,#6722bd); color:#fff; font:700 14px Rajdhani,sans-serif; cursor:pointer; box-shadow:0 5px 0 #411879,0 0 16px #a84dff35; transition:transform 150ms ease,box-shadow 150ms ease; }
+    .pleyz-mood-survey-invite-actions { display:grid; grid-column:2; grid-row:1 / span 2; justify-items:end; gap:6px; }
+    .pleyz-mood-survey-invite button { border:1px solid #d5aeff; border-radius:9px; padding:10px 13px; background:linear-gradient(140deg,#a84dff,#6722bd); color:#fff; font:700 14px Rajdhani,sans-serif; cursor:pointer; box-shadow:0 5px 0 #411879,0 0 16px #a84dff35; transition:transform 150ms ease,box-shadow 150ms ease; }
+    .pleyz-mood-survey-invite [data-dismiss] { width:30px; min-height:30px; padding:0; border-color:#ffffff30; background:#ffffff0b; box-shadow:none; font-size:19px; line-height:1; }
     .pleyz-mood-survey-invite button:hover { transform:translateY(-2px); box-shadow:0 7px 0 #411879,0 0 20px #a84dff55; }
     .pleyz-mood-survey-invite button:focus-visible,.pleyz-mood-survey-dialog button:focus-visible { outline:2px solid #e6ceff; outline-offset:3px; }
     .pleyz-mood-survey-dialog { width:min(640px,calc(100vw - 22px)); max-width:640px; max-height:min(820px,92dvh); padding:0; border:1px solid #a34df077; border-radius:18px; background:#0b1020; color:#f1edfa; box-shadow:0 30px 100px #000b; font:500 16px/1.4 Rajdhani,sans-serif; }
@@ -222,7 +224,7 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
   const invite = document.createElement('aside');
   invite.className = 'pleyz-mood-survey-invite';
   invite.setAttribute('role', 'status');
-  invite.innerHTML = '<div><strong>Help shape PleyZ picks</strong><p data-invite-copy>Classify 20 games and earn up to 100 PleyZ Score.</p></div><button type="button" data-start>Start survey</button>';
+  invite.innerHTML = '<div><strong>Help shape PleyZ picks</strong><p data-invite-copy>Classify 20 games and earn up to 100 PleyZ Score.</p></div><div class="pleyz-mood-survey-invite-actions"><button type="button" data-start>Start survey</button><button type="button" data-dismiss aria-label="Close survey invitation" title="Close">×</button></div>';
   invite.hidden = true;
   document.body.appendChild(invite);
 
@@ -231,7 +233,7 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
   dialog.setAttribute('aria-labelledby', 'pleyz-mood-survey-title');
   dialog.innerHTML = `
     <form class="pleyz-mood-survey-content">
-      <div class="pleyz-mood-survey-top"><span class="pleyz-mood-survey-kicker">PleyZ game discovery</span><button type="button" class="pleyz-mood-survey-close" data-close>Save &amp; close</button></div>
+      <div class="pleyz-mood-survey-top"><span class="pleyz-mood-survey-kicker">PleyZ game discovery</span><button type="button" class="pleyz-mood-survey-close" data-close aria-label="Save progress and close survey"><span aria-hidden="true">×</span> Save &amp; close</button></div>
       <h2 id="pleyz-mood-survey-title">What fits this game?</h2>
       <p class="pleyz-mood-survey-note">Earn 5 points per game. All 100 points are added only after all 20 answers are submitted.</p>
       <p class="pleyz-mood-survey-game" data-game></p>
@@ -266,11 +268,15 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
       console.warn('PleyZ mood survey progress could not be saved:', error);
     }
   };
-  const showInvite = () => {
+  const showInvite = ({ force = false } = {}) => {
     const dismissedAt = Number(readStorage(dismissedStorageKey)) || 0;
-    if (stopped || isFullscreen() || Date.now() - dismissedAt < 24 * 60 * 60 * 1000) return;
+    if (stopped || isFullscreen() || (!force && Date.now() - dismissedAt < 24 * 60 * 60 * 1000)) return;
     invite.hidden = false;
   };
+  if (new URLSearchParams(location.search).get('survey') === '1') {
+    inviteDue = true;
+    showInvite({ force: true });
+  }
   const classify = (type, value) => {
     const game = session.games[questionIndex];
     const selected = answers[game.id] || { gameId: game.id, moods: [], categories: [] };
@@ -516,6 +522,10 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
       button.disabled = rewardUnavailable;
       button.textContent = 'Start survey';
     }
+  });
+  invite.querySelector('[data-dismiss]').addEventListener('click', () => {
+    invite.hidden = true;
+    writeStorage(dismissedStorageKey, String(Date.now()));
   });
   dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
   dialog.querySelector('[data-back]').addEventListener('click', () => {
