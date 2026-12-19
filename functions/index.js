@@ -119,7 +119,7 @@ exports.fetchPleyzLeaderboard = onCall({ region }, async request => {
   };
 });
 
-const moodSurveyRewardCooldownMs = 30 * 24 * 60 * 60 * 1000;
+const moodSurveyRewardCooldownMs = 14 * 24 * 60 * 60 * 1000;
 const moodSurveySessionLifetimeMs = 24 * 60 * 60 * 1000;
 
 exports.startPleyzMoodSurvey = onCall({ region }, async request => {
@@ -156,6 +156,7 @@ exports.startPleyzMoodSurvey = onCall({ region }, async request => {
           eligible: true,
           sessionId: activeId,
           games: active.games,
+          startedAt: active.createdAt?.toMillis?.() || nowMs,
           expiresAt: active.expiresAt.toMillis()
         };
       }
@@ -170,7 +171,7 @@ exports.startPleyzMoodSurvey = onCall({ region }, async request => {
       expiresAt
     });
     transaction.set(userRef, { moodSurveyActiveSessionId: sessionId }, { merge: true });
-    return { eligible: true, sessionId, games, expiresAt: expiresAt.toMillis() };
+    return { eligible: true, sessionId, games, startedAt: nowMs, expiresAt: expiresAt.toMillis() };
   });
 });
 

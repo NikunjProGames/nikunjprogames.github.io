@@ -1,5 +1,3 @@
-import { buildSurveySubmission } from './mood-survey-data.mjs';
-
 const firebaseConfig = {
   apiKey: 'AIzaSyAZeHHIF2uOS-K5s6kZEffx-itN6xyxFk8',
   authDomain: 'pleyz-dd9f8.firebaseapp.com',
@@ -62,7 +60,6 @@ const fallbackGames = [
 const draftStorageKey = 'pleyz_mood_survey_draft_v1';
 const recentGameStorageKey = 'pleyz_recent_game_activity';
 const dismissedStorageKey = 'pleyz_mood_survey_dismissed_at';
-const rewardCooldownMs = 14 * 24 * 60 * 60 * 1000;
 const minimumSurveyDurationMs = 60 * 1000;
 
 function isFullscreen() {
@@ -95,9 +92,12 @@ function getSurveyErrorMessage(error) {
   const code = String(error?.code ?? '').split('/').pop();
   if (code === 'unauthenticated') return 'Your sign-in has expired. Sign in again to continue.';
   if (code === 'permission-denied') {
-    return 'The survey is not ready yet. Please try again later.';
+    return 'The survey could not be accessed. Refresh the page and try again.';
   }
   if (code === 'failed-precondition') {
+    if (/reward is not ready yet/i.test(String(error?.message || ''))) {
+      return 'Your next survey reward is not available yet. Please try again later.';
+    }
     return 'The survey could not be completed yet. Please review your picks and try again.';
   }
   if (code === 'not-found') {
@@ -110,21 +110,6 @@ function getSurveyErrorMessage(error) {
     return 'A connection issue stopped the survey. Check your connection and try again.';
   }
   return 'The survey is temporarily unavailable. Please try again later.';
-}
-
-function timestampMillis(value) {
-  return typeof value?.toMillis === 'function' ? value.toMillis() : 0;
-}
-
-function safeScore(value) {
-  const score = Number(value);
-  return Number.isSafeInteger(score) && score >= 0 ? score : 0;
-}
-
-function createSurveySessionId() {
-  const randomId = window.crypto?.randomUUID?.().replace(/-/g, '');
-  if (randomId) return randomId;
-  return Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
 }
 
 function getUniqueGames(games) {
@@ -190,20 +175,21 @@ function addStyles() {
 }
 
 async function getFirebaseServices() {
-  const [appModule, authModule, firestoreModule] = await Promise.all([
+  const [appModule, authModule, functionsModule] = await Promise.all([
     import('https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js'),
     import('https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js'),
-    import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js')
+    import('https://www.gstatic.com/firebasejs/12.17.1/firebase-functions.js')
   ]);
   const app = appModule.getApps().length
     ? appModule.getApp()
     : appModule.initializeApp(firebaseConfig);
   const auth = authModule.getAuth(app);
   await auth.authStateReady();
+  const functions = functionsModule.getFunctions(app, 'asia-southeast1');
   return {
     auth,
-    db: firestoreModule.getFirestore(app),
-    firestore: firestoreModule
+    startSurvey: functionsModule.httpsCallable(functions, 'startPleyzMoodSurvey'),
+    submitSurvey: functionsModule.httpsCallable(functions, 'submitPleyzMoodSurvey')
   };
 }
 
@@ -325,146 +311,23 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
     setStatus('');
   };
   const startOrResumeSession = async services => {
-    const user = services.auth.currentUser;
-    const { db, firestore } = services;
-    const userRef = firestore.doc(db, 'users', user.uid);
-    const leaderboardRef = firestore.doc(db, 'leaderboard', user.uid);
-    const sessionRef = firestore.doc(db, 'moodSurveyClientSessions', user.uid);
-    return firestore.runTransaction(db, async transaction => {
-      const [profileSnapshot, leaderboardSnapshot, sessionSnapshot] = await Promise.all([
-        transaction.get(userRef),
-        transaction.get(leaderboardRef),
-        transaction.get(sessionRef)
-      ]);
-      const profile = profileSnapshot.data() || {};
-      const leaderboard = leaderboardSnapshot.data() || {};
-      const savedSession = sessionSnapshot.data() || {};
-      const lastRewardAt = Math.max(
-        timestampMillis(profile.moodSurveyRewardAt),
-        timestampMillis(savedSession.completedAt)
-      );
-      if (lastRewardAt && Date.now() - lastRewardAt < rewardCooldownMs) {
-        return { eligible: false, nextEligibleAt: lastRewardAt + rewardCooldownMs };
-      }
-
-      const profileScore = safeScore(profile.pleyzScore ?? leaderboard.pleyzScore);
-      const gamesPlayed = safeScore(profile.gamesPlayed ?? leaderboard.gamesPlayed);
-      const username = String(
-        profile.username
-        || leaderboard.username
-        || user.displayName
-        || user.email?.split('@')[0]
-        || 'Player'
-      ).trim().slice(0, 40) || 'Player';
-      const now = firestore.serverTimestamp();
-      if (!profileSnapshot.exists()) {
-        transaction.set(userRef, {
-          email: String(user.email || '').slice(0, 254),
-          username,
-          createdAt: now,
-          pleyzScore: safeScore(leaderboard.pleyzScore),
-          gamesPlayed: safeScore(leaderboard.gamesPlayed)
-        });
-      }
-      if (!leaderboardSnapshot.exists()) {
-        transaction.set(leaderboardRef, {
-          uid: user.uid,
-          username: profile.username || username,
-          pleyzScore: profileSnapshot.exists() ? profileScore : 0,
-          gamesPlayed: profileSnapshot.exists() ? gamesPlayed : 0,
-          updatedAt: now
-        });
-      }
-
-      if (savedSession.status === 'started') {
-        const games = getUniqueGames((savedSession.gameIds || []).map((id, index) => ({
-          id,
-          name: savedSession.gameNames?.[index]
-        })));
-        if (games.length !== 20 || typeof savedSession.sessionId !== 'string') {
-          throw Object.assign(new Error('The saved survey session is incomplete.'), { code: 'failed-precondition' });
-        }
-        return {
-          eligible: true,
-          sessionId: savedSession.sessionId,
-          games,
-          startedAt: timestampMillis(savedSession.startedAt) || Date.now()
-        };
-      }
-
-      const games = sampleGames(catalog);
-      const sessionId = createSurveySessionId();
-      transaction.set(sessionRef, {
-        uid: user.uid,
-        sessionId,
-        gameIds: games.map(game => game.id),
-        gameNames: games.map(game => game.name),
-        status: 'started',
-        startedAt: now
-      });
-      return { eligible: true, sessionId, games, startedAt: Date.now() };
-    });
+    const result = await services.startSurvey({ games: sampleGames(catalog) });
+    return result.data;
   };
   const submitSurvey = async (services, currentSession, currentAnswers) => {
-    const { db, firestore } = services;
-    const user = services.auth.currentUser;
-    const userRef = firestore.doc(db, 'users', user.uid);
-    const leaderboardRef = firestore.doc(db, 'leaderboard', user.uid);
-    const sessionRef = firestore.doc(db, 'moodSurveyClientSessions', user.uid);
-    const submission = buildSurveySubmission(currentSession.games, currentAnswers);
-    return firestore.runTransaction(db, async transaction => {
-      const [profileSnapshot, leaderboardSnapshot, sessionSnapshot] = await Promise.all([
-        transaction.get(userRef),
-        transaction.get(leaderboardRef),
-        transaction.get(sessionRef)
-      ]);
-      const profile = profileSnapshot.data();
-      const leaderboard = leaderboardSnapshot.data();
-      const savedSession = sessionSnapshot.data();
-      if (!profile || !leaderboard || !savedSession
-        || savedSession.status !== 'started'
-        || savedSession.sessionId !== currentSession.sessionId
-        || Date.now() - currentSession.startedAt < minimumSurveyDurationMs) {
-        throw Object.assign(new Error('The survey is not complete yet.'), { code: 'failed-precondition' });
-      }
-      const previousRewardAt = Math.max(
-        timestampMillis(profile.moodSurveyRewardAt),
-        timestampMillis(savedSession.completedAt)
-      );
-      if (previousRewardAt && Date.now() - previousRewardAt < rewardCooldownMs) {
-        throw Object.assign(new Error('The reward is not available yet.'), { code: 'failed-precondition' });
-      }
-      if (savedSession.gameIds.join(',') !== submission.gameIds.join(',')) {
-        throw Object.assign(new Error('The saved survey or player score has changed.'), { code: 'failed-precondition' });
-      }
-      const newScore = Math.max(safeScore(profile.pleyzScore), safeScore(leaderboard.pleyzScore)) + 100;
-      const newGamesPlayed = Math.max(
-        safeScore(profile.gamesPlayed),
-        safeScore(leaderboard.gamesPlayed)
-      );
-      if (!Number.isSafeInteger(newScore)) {
-        throw Object.assign(new Error('The player score cannot be updated.'), { code: 'failed-precondition' });
-      }
-      const completedAt = firestore.serverTimestamp();
-      transaction.update(sessionRef, {
-        status: 'completed',
-        classifications: submission.classifications,
-        pointsAwarded: 100,
-        completedAt
-      });
-      transaction.update(userRef, {
-        pleyzScore: newScore,
-        gamesPlayed: newGamesPlayed,
-        moodSurveyRewardAt: completedAt
-      });
-      transaction.update(leaderboardRef, {
-        username: profile.username,
-        pleyzScore: newScore,
-        gamesPlayed: newGamesPlayed,
-        updatedAt: completedAt
-      });
-      return { awarded: true, pointsAwarded: 100, pleyzScore: newScore };
+    const answers = currentSession.games.map(game => {
+      const answer = currentAnswers[game.id];
+      return {
+        gameId: String(game.id),
+        moods: Array.isArray(answer?.moods) ? answer.moods : [],
+        categories: Array.isArray(answer?.categories) ? answer.categories : []
+      };
     });
+    const result = await services.submitSurvey({
+      sessionId: currentSession.sessionId,
+      answers
+    });
+    return result.data;
   };
   const loadSession = async () => {
     if (!catalog.length) throw new Error('The game list is unavailable. Please try again later.');
@@ -486,7 +349,7 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
     session = {
       sessionId: result.sessionId,
       games: result.games,
-      startedAt: result.startedAt
+      startedAt: Number(result.startedAt) || Date.now()
     };
     answers = {};
     questionIndex = 0;
