@@ -1,0 +1,67 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "120888",
+          "slug": "steal-car-duel",
+          "title": "Steal Car Duel",
+          "description": "Step into a high-energy world of engines, rivalry, and fast reflexes. Steal Car Duel is a competitive action game that evolves the idea of Steal Brainrot Duel into a car-based experience filled with duels, rare collectibles, and endless upgrades! Race, collide, and steal your way to the top. Build your own garage, earn coins and tickets, and outsmart rivals to prove who rules the arena. Each match combines skill, timing, and strategy as you fight for dominance in Solo or 2 Player mode.\n\nCore Features:\n40+ unlockable cars across 8 rarity tiers.\nReal-time stealing, dueling, and defense mechanics.\nFunctional Weapons Shop and Market systems.\nCosmetic customization with outfits, wings, and pets.\nSolo and local 2 Player support.\nProgressive income and rarity-based rewards.\n\nGame Modes: \nSolo Mode: Hunt for rare cars, raid rival garages, and defend your own collection.\n2 Player Local Mode: Face a friend on the same device, steal their cars, block their progress, and see who builds the best garage.\n\nRarity System:\nStandard – Basic models, perfect for starting your journey...\nCustom – Personalized versions with balanced performance and earnings!\nStreet – Sportier cars built for strong garage.\nTrack – Designed for tighter handling and speed for extra income.\nPremium – Exclusive visuals with solid performance.\nHyper – Advanced power and huge income for your garage.\nPrototype – Experimental vehicles with rare features and extra huge income!\nLegend – Ultra-rare vehicles including the F117 jet, Formula car, and skull-themed retro car. These are hard to obtain but possible through persistence and long-term play! \nWeapons & Tickets: During matches, you collect tickets that can be spent in the ",
+          "howToPlayText": "Player 1\nMove: W A S D\nJump: Space\nSteal / Buy: E\nHit: F or Left Mouse\nSprint: Left Shift\n\nPlayer 2\nMove: Arrow Keys\nJump: L\nSteal / Buy: O\nHit: K\nSprint: J",
+          "gameURL": "https://playgama.com/export/game/steal-car-duel?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/steal-car-duel",
+          "genres": [
+            "action",
+            "two-player",
+            "car"
+          ],
+          "tags": [
+            "collecting-games"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/steal-car-duel/big-preview/38b50043e1634b009a3819807f13300c?width=448",
+            "https://static.playgama.com/p-img/pg/backfill/game-120888/icon/d0b5e121b41eda5179ecd9f1535423de4385b0d0287a3a949a6af1fe3fc7e8d5?width=448"
+          ],
+          "videos": [
+            {
+              "playgama_id": "4b6fbf5ad75a4e49aba0fd37562aca97",
+              "external_url": "",
+              "type": "gameplay"
+            }
+          ],
+          "videoId": "4b6fbf5ad75a4e49aba0fd37562aca97",
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/steal-car-duel/big-preview/38b50043e1634b009a3819807f13300c?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/backfill/game-120888/icon/d0b5e121b41eda5179ecd9f1535423de4385b0d0287a3a949a6af1fe3fc7e8d5?width=448",
+          "inGamePurchases": "No",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "supportedLanguages": [
+            "en-US",
+            "ar-EG",
+            "de-DE",
+            "es-ES",
+            "pt-PT",
+            "ru-RU",
+            "tr-TR"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/steal-car-duel?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

@@ -42,9 +42,15 @@
       </article>
 
       <article class="knowledge-card">
+        <h2>What does Randomise catalog do?</h2>
+        <p>It shuffles games from the catalog and shows you a fresh set. The shuffle keeps track of what it has already shown in this browser session, so you can keep exploring without seeing the same games again until you have worked through the catalog.</p>
+        <p>For another kind of discovery, mood picks match the feeling you choose, while AI Based recommendations use your own account activity and feedback when you are signed in.</p>
+      </article>
+
+      <article class="knowledge-card">
         <h2>What is mood discovery?</h2>
-        <p>Mood discovery lets you choose the kind of experience you want right now, such as a quick break, a challenge, a calm game, or something to play with others. PleyZ uses the selected mood to narrow the recommendations to a more focused set; it is a discovery aid, not a promise that every result will match every player's taste.</p>
-        <p>You can switch moods or return to the regular catalog at any time. Mood discovery is available while browsing without signing in.</p>
+        <p>Mood discovery is for those moments when you know the vibe you want, but not the game. Pick a mood and PleyZ brings up games that fit. The survey also lets players tag games with moods; those shared totals help improve the picks for everyone, while your account is not shown beside the public totals.</p>
+        <p>Switch moods or head back to the full catalog whenever you like. You do not need an account just to browse mood picks. The optional survey uses Firebase Authentication and Firestore directly, so mood discovery does not require paid Cloud Functions; Firebase's free-tier quotas still apply.</p>
       </article>
 
       <article class="knowledge-card">
@@ -56,13 +62,13 @@
       <article class="knowledge-card">
         <h2>What does a PleyZ account add?</h2>
         <p>A free account provides a player profile and enables account-based features such as recently played games, saved liked games, personalized For You recommendations, PleyZ Score, and leaderboard access. The <a href="/account.html">account page</a> brings your profile and progress together.</p>
-        <p>Signing in is optional for general browsing and play. Keep your login credentials private, and use the contact page for account or privacy questions.</p>
+        <p>Signing in is optional for general browsing and play. The sign-in form has a “Remember me” choice: leave it on to keep this browser signed in, or turn it off for a session-only sign-in. Keep your login credentials private, and use the contact page for account or privacy questions.</p>
       </article>
 
       <article class="knowledge-card" id="score">
         <h2>How does PleyZ Score work?</h2>
-        <p>Signed-in players receive one PleyZ Score point for each eligible game-page open, with the corresponding game count recorded by the account system. The optional discovery survey awards 100 points after all 20 game classifications are submitted. The survey reward has a 14-day cooldown between completed rewards.</p>
-        <p>To earn the survey reward, classify the games thoughtfully and submit the completed survey. You can save your progress and return later. Eligibility is checked when the survey starts and again when it is submitted, so the final reward follows the account's existing cooldown state.</p>
+        <p>Signed-in players receive one PleyZ Score point for each eligible game-page open, with the game count recorded on their account. Finish all 20 mood picks in the optional discovery survey and you will earn 75 points. There is a 14-day wait between survey rewards.</p>
+        <p>No rush: you can save your survey progress and come back to it. PleyZ checks reward eligibility when you start and again when you submit, so the points are only added once the full survey is accepted.</p>
         <p><a class="knowledge-action" href="/?survey=1">Open the discovery survey</a></p>
         <p>Survey participation is optional. Play games because you want to play them; repeated or artificial activity is not a substitute for normal participation. See the <a href="/pleyz-guide.html#score">PleyZ player guide</a> for a concise score overview.</p>
       </article>

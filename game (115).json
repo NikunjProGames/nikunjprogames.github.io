@@ -1,0 +1,72 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "121647",
+          "slug": "drive-quest",
+          "title": "Drive Quest",
+          "description": "Drive Quest is an open-world driving adventure where the road is yours to explore. Cruise between cities, uncover hidden areas, and take on exciting challenges like drifting, stunts, and speed tests. With 35 customizable vehicles and a richly detailed map filled with ports, highways, and secret zones, this game delivers endless driving thrills and style-driven gameplay.",
+          "howToPlayText": "Use the WASD or arrows keys to steer the car\nUse the space as the handbrake\nUse C to change the camera position ",
+          "gameURL": "https://drivequest.io/export?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/drive-quest",
+          "genres": [
+            "action",
+            "racing",
+            "adventure",
+            "boys",
+            "car",
+            "driving",
+            "drifting"
+          ],
+          "tags": [
+            "customization-games",
+            "car-tuning-games",
+            "car-crash-games",
+            "1-player-games",
+            "sandbox-games",
+            "open-world-games",
+            "car-for-kids",
+            "realistic-car",
+            "action-adventure"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/drive-quest/big_preview/95019577e05845e9a520646c956dd11c?width=448",
+            "https://static.playgama.com/p-img/pg/drive-quest/icon/addbb6be867c4030931d6c57505fa0f2?width=448"
+          ],
+          "videos": [
+            {
+              "playgama_id": "d530794a9be74ff38f8c4f5106470afd",
+              "external_url": "",
+              "type": "gameplay"
+            }
+          ],
+          "videoId": "d530794a9be74ff38f8c4f5106470afd",
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Male"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/drive-quest/big_preview/95019577e05845e9a520646c956dd11c?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/drive-quest/icon/addbb6be867c4030931d6c57505fa0f2?width=448",
+          "inGamePurchases": "No",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "supportedLanguages": [
+            "en-US"
+          ],
+          "embed": "<iframe src='https://drivequest.io/export?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "126718",
+          "slug": "demolition-foreman",
+          "title": " Demolition Foreman",
+          "description": "Demolition Foreman is a first-person demolition simulator where nothing falls by a recorded animation. Every board hangs on its nails, every brick sits in mortar, every concrete panel carries what stands on it. Knock out the wall that carries the roof and the slabs come down by themselves; cut the posts and the roof follows. Where to strike, and with what, is up to you.\n\n24 demolition jobs — from an old fence and a garden outhouse through a brick garage and a log bathhouse to a five-storey drill tower. Axes, sledgehammers, a mallet, a nail puller, a chain saw, an excavator and, last of all, demolition charges. Stars earned on the jobs are spent in a research tree of 37 lessons; work gives experience and 25 ranks; every day brings a new shift with tasks.",
+          "howToPlayText": "Take a job in the office and drive to the site. You are paid for the share of the building you bring down; each job gives up to three stars.\n\nHold the left mouse button to wind up, release to strike; right button + mouse sets where the blow comes from. WASD — walk, Shift — run, C — crouch, Space — jump, 1–9 or the wheel — tools, Tab — a break (hand in the work, settings).",
+          "gameURL": "https://playgama.com/export/game/demolition-foreman?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/demolition-foreman",
+          "genres": [
+            "simulation"
+          ],
+          "tags": [
+            "casual-games",
+            "destruction-games",
+            "addictive-games",
+            "1-player-games",
+            "ai-games"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/preview/fd246559c82c40b3b87cda628cfc22ec?width=448",
+            "https://static.playgama.com/p-img/pg/icon/b4d40167942a4893871d9829156ff948?width=448"
+          ],
+          "videos": [],
+          "mobileReady": [
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/preview/fd246559c82c40b3b87cda628cfc22ec?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/icon/b4d40167942a4893871d9829156ff948?width=448",
+          "inGamePurchases": "No",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "supportedLanguages": [
+            "en-US",
+            "ru-RU"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/demolition-foreman?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

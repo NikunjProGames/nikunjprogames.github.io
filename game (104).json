@@ -1,0 +1,64 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "114024",
+          "slug": "adventure-crazy-ramp-bike-stunt-game",
+          "title": "Adventure Crazy Ramp Bike Stunt Game",
+          "description": "Get ready to ride like a pro in Adventure Bike Ramp Game – Crazy Stunt Game, the most thrilling bike stunt simulator of 2025! Perform impossible jumps, flip through mega ramps, and race at extreme speeds in this action-packed motorcycle stunt game. A perfect blend of adventure, racing, and stunt challenges – built for players who love adrenaline!\n\nChoose your favorite stunt bike, upgrade engines, unlock crazy tracks, and show your racing skills in this mega ramp stunt game. Jump over obstacles, dodge traps, and complete missions to become the ultimate stunt master. The realistic physics, 3D graphics, and smooth controls offer an unforgettable extreme bike riding experience.\n\nRide through sky-high ramps, compete in stunt challenges, and prove you’re the best stunt rider! Whether you’re a casual gamer or a hardcore bike stunt lover, this game brings nonstop entertainment.",
+          "howToPlayText": "Use the arrow keys to ride and balance your bike. Press the left arrow to lean backward and the right arrow to lean forward. Use the up arrow to move forward and the down arrow to reverse when needed. Collect coins during your ride to unlock new and more powerful bikes as you progress!\n",
+          "gameURL": "https://playgama.com/export/game/adventure-crazy-ramp-bike-stunt-game?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/adventure-crazy-ramp-bike-stunt-game",
+          "genres": [
+            "racing",
+            "skill",
+            "3d",
+            "motorbike",
+            "driving",
+            "physics",
+            "bike"
+          ],
+          "tags": [
+            "challenge-games",
+            "bike-racing-games"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/adventure-crazy-ramp-bike-stunt-game/big-preview/445cfde9e2ff45ba9eeb6b94328cc579?width=448",
+            "https://static.playgama.com/p-img/pg/backfill/game-114024/icon/1b03cbf89b5397614faf5b64060256093caedfea350fe49b072638f6b12afaf0?width=448"
+          ],
+          "videos": [
+            {
+              "playgama_id": "8f6d4688f01002fb6e226df1db1e585b",
+              "external_url": "",
+              "type": "gameplay"
+            }
+          ],
+          "videoId": "8f6d4688f01002fb6e226df1db1e585b",
+          "mobileReady": [
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/adventure-crazy-ramp-bike-stunt-game/big-preview/445cfde9e2ff45ba9eeb6b94328cc579?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/backfill/game-114024/icon/1b03cbf89b5397614faf5b64060256093caedfea350fe49b072638f6b12afaf0?width=448",
+          "inGamePurchases": "No",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "supportedLanguages": [
+            "en-US"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/adventure-crazy-ramp-bike-stunt-game?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

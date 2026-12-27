@@ -1,0 +1,66 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "119763",
+          "slug": "attack-hole",
+          "title": "Attack Hole",
+          "description": "Will you be able to swallow all the weapons in the world before the timer expires? In the end, you will have to fight and destroy the giant enemy with all the weapons you have collected.\n\nBecome the hero of the black hole! Play \"Attack Hole” right now!",
+          "howToPlayText": "Will you be able to swallow all the weapons in the world before the timer expires? In the end, you will have to fight and destroy the giant enemy with all the weapons you have collected.\n\nBecome the hero of the black hole! Play \"Attack Hole” right now!",
+          "gameURL": "https://playgama.com/export/game/attack-hole?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/attack-hole",
+          "genres": [
+            "io",
+            "action",
+            "shooting",
+            "pve"
+          ],
+          "tags": [
+            "1-player-games",
+            "hole-io",
+            "action-adventure",
+            "fast-paced-action"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/attack-hole/big-preview/27120fa9aded40b1a53caae4c2e4bf5e?width=448",
+            "https://static.playgama.com/p-img/pg/backfill/game-119763/icon/86ff76e16a86eb2ec0f5a65b69f964a5616ea956ac49de30e2155e9ff1b6c393?width=448"
+          ],
+          "videos": [
+            {
+              "playgama_id": "3dcc65c7d6f943bd93351b3813a49268",
+              "external_url": "",
+              "type": "gameplay"
+            }
+          ],
+          "videoId": "3dcc65c7d6f943bd93351b3813a49268",
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/attack-hole/big-preview/27120fa9aded40b1a53caae4c2e4bf5e?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/backfill/game-119763/icon/86ff76e16a86eb2ec0f5a65b69f964a5616ea956ac49de30e2155e9ff1b6c393?width=448",
+          "inGamePurchases": "No",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": true
+          },
+          "supportedLanguages": [
+            "en-US",
+            "ru-RU"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/attack-hole?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

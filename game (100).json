@@ -1,0 +1,61 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "124758",
+          "slug": "zoo-elephant-simulator-city-attack",
+          "title": "Zoo Elephant Simulator City Attack ",
+          "description": "Step into the world of a mighty wild elephant and experience an exciting wildlife adventure across forests and cities. Explore vast environments, raise your elephant family, battle dangerous predators, and complete action-packed missions in this realistic animal simulator. With Jungle, City, and Free Mode, there's always a new adventure waiting.\n\nIn Jungle Mode, survive in the wilderness by finding food, protecting your mate and calves, and fighting fierce predators like lions, tigers, wolves, and cheetahs. Build your elephant family, complete survival missions, and explore beautiful forests, rivers, and open landscapes.\n\nIn City Mode, unleash your elephant's strength as you roam through busy streets, smash vehicles, destroy objects, collect coins, and complete exciting city rampage challenges. Test your power and cause chaos while earning rewards to unlock new content.\n\nIn Free Mode, explore the world at your own pace without mission restrictions. Discover hidden locations, enjoy peaceful exploration, interact with wildlife, and experience the beauty of nature however you like.\n\nFeatures\n-3 exciting game modes: Jungle, City, and Free Mode.\n-Raise and protect your elephant family.\n-Fight dangerous wild animals in thrilling survival battles.\n-Large 3D open-world environments with forests and cities.\n-Customize your elephant with different skins and appearances.\n-Complete exciting missions, challenges, and city rampage objectives.\n-Collect coins and unlock new rewards.\n-Smooth controls, realistic animations, and immersive gameplay.\n\nBecome the leader of your elephant herd, conquer the jungle, dominate the city, or simply explore the open world in Zoo Elephant Simulator City Attacck. Every mode offers a unique adventure for animal simulation fans.",
+          "howToPlayText": "Desktop:\nAWSD: Player Movement\nMouse: Camera Movement / UI Actions\nP = Pause\nCtrl = Setting\nE = Attack\nShift = Sprint\nF = Actions\nMouse = Can be used for Actions/Sprint\n\nMobile\nUse Joystick to move player\nDrag the screen to rotate camera",
+          "gameURL": "https://playgama.com/export/game/zoo-elephant-simulator-city-attack?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/zoo-elephant-simulator-city-attack",
+          "genres": [
+            "simulation",
+            "3d",
+            "animals"
+          ],
+          "tags": [
+            "1-player-games"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/zoo-elephant-simulator-city-attack/big_preview/5344a08367ae4ff2908ea64a827eaaa1?width=448",
+            "https://static.playgama.com/p-img/pg/zoo-elephant-simulator-city-attack/icon/7a2c0bd8419e4296b46a6579164aa26a?width=448"
+          ],
+          "videos": [
+            {
+              "playgama_id": "cba8f0eaee3646ffab452afca8f5cccc",
+              "external_url": "",
+              "type": "gameplay"
+            }
+          ],
+          "videoId": "cba8f0eaee3646ffab452afca8f5cccc",
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/zoo-elephant-simulator-city-attack/big_preview/5344a08367ae4ff2908ea64a827eaaa1?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/zoo-elephant-simulator-city-attack/icon/7a2c0bd8419e4296b46a6579164aa26a?width=448",
+          "inGamePurchases": "No",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "supportedLanguages": [
+            "en-US"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/zoo-elephant-simulator-city-attack?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

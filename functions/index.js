@@ -16,7 +16,11 @@ const {
   playerGamesPlayed,
   playerScore
 } = require("./leaderboard-utils");
-const { normalizeSurveyAnswers, normalizeSurveyGames } = require("./mood-survey-utils");
+const {
+  groupSurveyMoodVotes,
+  normalizeSurveyAnswers,
+  normalizeSurveyGames
+} = require("./mood-survey-utils");
 
 initializeApp();
 
@@ -219,22 +223,35 @@ exports.submitPleyzMoodSurvey = onCall({ region }, async request => {
       throw new HttpsError("failed-precondition", "Your next PleyZ survey reward is not ready yet.");
     }
     const currentScore = Math.max(playerScore(profile), playerScore(leaderboard));
-    if (!Number.isSafeInteger(currentScore + 100)) {
+    const awardedPoints = 75;
+    if (!Number.isSafeInteger(currentScore + awardedPoints)) {
       throw new HttpsError("failed-precondition", "Your PleyZ Score cannot be updated safely.");
     }
     const username = cleanUsername(profile.username || leaderboard.username, auth);
+    const moodVotes = groupSurveyMoodVotes(answers);
+    const aggregateEntries = Object.entries(moodVotes).flatMap(([mood, gameIds]) => (
+      gameIds.map(gameId => ({
+        mood,
+        gameId,
+        reference: db.collection("moodDiscoveryAggregates").doc(mood)
+          .collection("games").doc(gameId)
+      }))
+    ));
+    const aggregateSnapshots = await Promise.all(
+      aggregateEntries.map(({ reference }) => transaction.get(reference))
+    );
 
     transaction.create(responseRef, {
       uid: auth.uid,
       games: session.games,
       answers,
-      pointsAwarded: 100,
+      pointsAwarded: awardedPoints,
       submittedAt
     });
     transaction.update(sessionRef, { status: "completed", completedAt: submittedAt });
     transaction.set(userRef, {
       username,
-      pleyzScore: currentScore + 100,
+      pleyzScore: currentScore + awardedPoints,
       gamesPlayed: Math.max(playerGamesPlayed(profile), playerGamesPlayed(leaderboard)),
       moodSurveyRewardAt: submittedAt,
       moodSurveyActiveSessionId: FieldValue.delete()
@@ -242,11 +259,22 @@ exports.submitPleyzMoodSurvey = onCall({ region }, async request => {
     transaction.set(leaderboardRef, {
       uid: auth.uid,
       username,
-      pleyzScore: currentScore + 100,
+      pleyzScore: currentScore + awardedPoints,
       gamesPlayed: Math.max(playerGamesPlayed(profile), playerGamesPlayed(leaderboard)),
       updatedAt: submittedAt
     }, { merge: true });
-    return { awarded: true, pointsAwarded: 100, pleyzScore: currentScore + 100 };
+    aggregateEntries.forEach(({ reference }, index) => {
+      const snapshot = aggregateSnapshots[index];
+      const count = Number(snapshot.data()?.count) || 0;
+      if (!Number.isSafeInteger(count + 1)) {
+        throw new HttpsError("failed-precondition", "A mood signal could not be updated safely.");
+      }
+      transaction.set(reference, {
+        count: count + 1,
+        updatedAt: submittedAt
+      });
+    });
+    return { awarded: true, pointsAwarded: awardedPoints, pleyzScore: currentScore + awardedPoints };
   });
 });
 

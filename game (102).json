@@ -1,0 +1,76 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "155048",
+          "slug": "firedive-firefighter-simulator",
+          "title": "Firedive: Firefighter Simulator",
+          "description": "The house is on fire and people are still inside. Pull the hose, force the door and go into the smoke. Fire grows, spreads from room to room and flares back up. Knock it down with a straight stream, cool the ceiling with fog, use foam and CO2 on fuel and electrical fires, take jammed doors off with the axe and find people with the thermal camera. Carry every victim out, earn stars and rise from Probationary to Battalion Chief across 12 calls in four districts.",
+          "howToPlayText": "Answer the call, find the fire and put it out before it spreads, and carry every trapped person out to the street. Pick the right tool: water for ordinary fires, foam for fuel, CO2 for electrical fires, the axe for jammed doors and windows, the thermal camera to see through smoke. Finish the call with everyone out and the fire down to earn stars and rank up.\n\nControls: WASD or arrow keys - move, mouse - look, left mouse button - spray or swing the axe, right mouse button or Q - stream or fog, Shift - run, E - pick up a person or open a door, 1-5 or mouse wheel - choose a tool, F - thermal camera, Esc - pause. Phones and tablets: stick on the left to move, drag to look, buttons on the screen for the rest.",
+          "gameURL": "https://playgama.com/export/game/firedive-firefighter-simulator?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/firedive-firefighter-simulator",
+          "genres": [
+            "action",
+            "simulation",
+            "3d",
+            "firefighter"
+          ],
+          "tags": [
+            "mission-games",
+            "casual-games",
+            "brain-training-games",
+            "webgl-games",
+            "rescue-games",
+            "fire-games",
+            "action-adventure"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/firedive-firefighter-simulator/big_preview/244ffbe81f024e8f97cc5ce4bff5eb50?width=448",
+            "https://static.playgama.com/p-img/pg/firedive-firefighter-simulator/icon/6d1c1f80296b4a96a23a54d734058325?width=448"
+          ],
+          "videos": [
+            {
+              "playgama_id": "40b91c1dd7ba4146a54196bb7beebd1d",
+              "external_url": "",
+              "type": "gameplay"
+            }
+          ],
+          "videoId": "40b91c1dd7ba4146a54196bb7beebd1d",
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/firedive-firefighter-simulator/big_preview/244ffbe81f024e8f97cc5ce4bff5eb50?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/firedive-firefighter-simulator/icon/6d1c1f80296b4a96a23a54d734058325?width=448",
+          "inGamePurchases": "No",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "supportedLanguages": [
+            "en-US",
+            "zh-CN",
+            "de-DE",
+            "es-ES",
+            "fr-FR",
+            "ja-JP",
+            "pt-PT",
+            "ru-RU",
+            "uk-UA"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/firedive-firefighter-simulator?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

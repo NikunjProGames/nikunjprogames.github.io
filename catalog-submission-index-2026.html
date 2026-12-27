@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,follow">
+  <title>Game URL Submission Index | PleyZ</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0a0a12; --panel: #131321; --text: #f1efff; --muted: #aaa8bf; --line: #38334d; --cyan: #60ddff; --purple: #b785ff; }
+    * { box-sizing: border-box; }
+    body { max-width: 960px; margin: 0 auto; padding: 28px 18px 56px; color: var(--text); background: var(--bg); font: 16px/1.55 system-ui, sans-serif; }
+    h1 { margin: 0; font-size: clamp(1.55rem, 5vw, 2.25rem); }
+    .intro, .hint { color: var(--muted); }
+    .summary { margin: 22px 0; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+    .summary strong { color: var(--cyan); font-size: 1.4rem; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 14px; }
+    .tabs { display: flex; gap: 8px; }
+    button, input { font: inherit; }
+    .tab, .copy-link { border: 1px solid var(--line); border-radius: 8px; padding: 9px 13px; color: var(--text); background: var(--panel); cursor: pointer; }
+    .tab[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); }
+    .search { min-width: min(100%, 250px); padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: var(--panel); }
+    .game-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+    .game-item { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+    .game-item label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .game-item input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: #a15aff; }
+    .game-name { flex: 1; min-width: 0; border: 0; padding: 4px 0; color: var(--cyan); background: transparent; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; cursor: pointer; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .status { min-height: 1.5em; color: var(--cyan); }
+    .empty { padding: 24px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); text-align: center; }
+    [hidden] { display: none !important; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+    @media (max-width: 520px) { .game-item { align-items: flex-start; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Game URL submission index</h1>
+    <p class="intro">Track game pages from the <code>/games/</code> folder for manual URL indexing. This tool is not linked from site navigation or included in the sitemap.</p>
+    <section class="summary" aria-live="polite">
+      <div>Total games in <code>/games/</code>: <strong id="total-count">Loading…</strong></div>
+      <div><span id="pending-count">—</span> to index · <span id="indexed-count">—</span> indexed</div>
+    </section>
+    <p class="hint">Click a game name to copy its URL, then paste it into Google Search Console. Tick a game when you have submitted it; it moves to the Indexed tab.</p>
+    <div class="toolbar">
+      <div class="tabs" role="group" aria-label="Indexing status">
+        <button class="tab" type="button" data-tab="pending" aria-pressed="true">To index</button>
+        <button class="tab" type="button" data-tab="indexed" aria-pressed="false">Indexed</button>
+      </div>
+      <label>
+        <span class="visually-hidden">Search games</span>
+        <input class="search" id="game-search" type="search" placeholder="Search games…" autocomplete="off">
+      </label>
+    </div>
+    <p class="status" id="page-status" role="status" aria-live="polite"></p>
+    <ul class="game-list" id="game-list"></ul>
+    <p class="empty" id="empty-state" hidden></p>
+  </main>
+  <script>
+    (() => {
+      const storageKey = 'pleyz-catalog-indexed-games-v1';
+      const list = document.getElementById('game-list');
+      const status = document.getElementById('page-status');
+      const search = document.getElementById('game-search');
+      const empty = document.getElementById('empty-state');
+      let games = [];
+      let indexed = new Set();
+      let activeTab = 'pending';
+
+      const setStatus = message => { status.textContent = message; };
+      const saveIndexed = () => {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify([...indexed]));
+          return true;
+        } catch (error) {
+          console.warn('Could not save catalog indexing progress:', error);
+          setStatus('Your browser could not save this indexing progress. Check your storage settings and try again.');
+          return false;
+        }
+      };
+      const updateCounts = () => {
+        document.getElementById('total-count').textContent = games.length.toLocaleString();
+        document.getElementById('pending-count').textContent = games.filter(game => !indexed.has(game.path)).length.toLocaleString();
+        document.getElementById('indexed-count').textContent = indexed.size.toLocaleString();
+      };
+      const render = () => {
+        const query = search.value.trim().toLocaleLowerCase();
+        const shown = games.filter(game => {
+          const isIndexed = indexed.has(game.path);
+          return (activeTab === 'indexed') === isIndexed
+            && (!query || `${game.name} ${game.path}`.toLocaleLowerCase().includes(query));
+        });
+        list.replaceChildren();
+        shown.forEach(game => {
+          const item = document.createElement('li');
+          item.className = 'game-item';
+          const label = document.createElement('label');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = indexed.has(game.path);
+          checkbox.setAttribute('aria-label', `Mark ${game.name} as ${checkbox.checked ? 'not indexed' : 'indexed'}`);
+          checkbox.addEventListener('change', () => {
+            const wasIndexed = indexed.has(game.path);
+            if (checkbox.checked) indexed.add(game.path);
+            else indexed.delete(game.path);
+            if (!saveIndexed()) {
+              if (wasIndexed) indexed.add(game.path);
+              else indexed.delete(game.path);
+              checkbox.checked = wasIndexed;
+              updateCounts();
+              return;
+            }
+            setStatus(checkbox.checked ? `${game.name} moved to Indexed.` : `${game.name} moved to To index.`);
+            updateCounts();
+            render();
+          });
+          const name = document.createElement('button');
+          name.type = 'button';
+          name.className = 'game-name';
+          name.textContent = game.name;
+          name.setAttribute('aria-label', `Copy link for ${game.name}`);
+          name.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(new URL(game.path, location.origin).href);
+              setStatus(`Copied the link for ${game.name}.`);
+            } catch (error) {
+              console.warn('Could not copy game URL:', error);
+              setStatus(`Could not copy ${game.name}'s link. Check clipboard permissions and try again.`);
+            }
+          });
+          const labelText = document.createElement('span');
+          labelText.textContent = 'Indexed';
+          label.append(checkbox, labelText);
+          item.append(label, name);
+          list.appendChild(item);
+        });
+        empty.hidden = shown.length > 0;
+        empty.textContent = games.length
+          ? `No ${activeTab === 'indexed' ? 'indexed' : 'games to index'} match this search.`
+          : 'The game list is empty.';
+      };
+
+      document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => {
+        activeTab = button.dataset.tab;
+        document.querySelectorAll('[data-tab]').forEach(tab => {
+          tab.setAttribute('aria-pressed', String(tab === button));
+        });
+        render();
+      }));
+      search.addEventListener('input', render);
+
+      (async () => {
+        try {
+          const response = await fetch('/catalog-submission-index.json', { cache: 'no-store' });
+          if (!response.ok) throw new Error(`Catalog request failed with HTTP ${response.status}.`);
+          const catalog = await response.json();
+          if (!Array.isArray(catalog) || catalog.some(game => !game || typeof game.name !== 'string' || typeof game.path !== 'string' || !game.path.startsWith('/games/'))) {
+            throw new Error('The catalog data is invalid.');
+          }
+          games = catalog;
+          try {
+            const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+            if (!Array.isArray(saved)) throw new Error('Saved catalog progress is invalid.');
+            const validPaths = new Set(games.map(game => game.path));
+            indexed = new Set(saved.filter(path => typeof path === 'string' && validPaths.has(path)));
+          } catch (error) {
+            console.warn('Could not read catalog indexing progress:', error);
+            setStatus('Saved indexing progress could not be read; the list is shown without prior checkmarks.');
+          }
+          updateCounts();
+          render();
+        } catch (error) {
+          console.error('Could not load the /games/ catalog:', error);
+          setStatus('The game index could not be loaded. Refresh this page or regenerate the catalog data.');
+          empty.hidden = false;
+          empty.textContent = 'Game list unavailable.';
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>

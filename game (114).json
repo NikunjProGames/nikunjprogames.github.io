@@ -1,0 +1,62 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "126980",
+          "slug": "harvest-rush",
+          "title": "Harvest Rush",
+          "description": "Harvest Rush is a relaxing 3D farming arcade game. Drive a combine harvester through fields of wheat, corn, sunflowers, pumpkins and more. Fill your hopper, sell the harvest at the barn and spend your coins on upgrades. Unlock 8 unique harvesters with custom skins and build a wind farm and a grain processing plant that earn passive income. Complete daily quests and achievements and turn a small field into a farming empire!\n",
+          "howToPlayText": "Drive your combine through the fields to harvest crops. When your hopper is full, drive to the selling zone to sell the harvest for coins. Spend coins to upgrade speed, capacity and harvest width, unlock new harvesters and expand your farm. Harvest every field to complete the level.\n\nControls: WASD or Arrow keys to drive. On mobile, use the on-screen buttons to steer, accelerate and reverse.\n",
+          "gameURL": "https://playgama.com/export/game/harvest-rush?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/harvest-rush",
+          "genres": [
+            "simulation",
+            "3d",
+            "tractor",
+            "management",
+            "farm",
+            "idle"
+          ],
+          "tags": [
+            "casual-games",
+            "relaxing-games",
+            "webgl-games",
+            "collecting-games",
+            "incremental-games",
+            "resource-management-games"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/preview/5f4d3f1d9de040d097a7b679cf82f05d?width=448",
+            "https://static.playgama.com/p-img/pg/icon/28fbbeb49f34447cb70810ec0c8a8a0a?width=448"
+          ],
+          "videos": [],
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/preview/5f4d3f1d9de040d097a7b679cf82f05d?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/icon/28fbbeb49f34447cb70810ec0c8a8a0a?width=448",
+          "inGamePurchases": "No",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": true
+          },
+          "supportedLanguages": [
+            "en-US"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/harvest-rush?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

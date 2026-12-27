@@ -1,0 +1,69 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "160840",
+          "slug": "the-baby-in-horror",
+          "title": "The Baby in Horror",
+          "description": "On your first night as a babysitter, the fridge holds a bottle of milk. On your third, it opens onto a long, cold corridor. In this first-person horror game, you’re on babysitting duty for three nights. Feed the baby, change his diaper and tuck him in. Each night he wants a different toy, and each time you turn your back, he might be somewhere else. Contains jump scares and sudden sounds.",
+          "howToPlayText": "Follow the task in the top left to finish each night. Aim the dot at the baby or an object and use the action shown. Look at the picture on the nursery door to find tonight’s favorite toy.\n\nOn desktop, click to look around with the mouse. Move with WASD, press E to interact, R to let go and P to pause. On a phone, use the left joystick to move, swipe on the right to look and tap the action buttons.",
+          "gameURL": "https://playgama.com/export/game/the-baby-in-horror?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/the-baby-in-horror",
+          "genres": [
+            "simulation",
+            "horror",
+            "3d",
+            "scary",
+            "first-person-shooter"
+          ],
+          "tags": [
+            "babysitting-games",
+            "webgl-games",
+            "1-player-games",
+            "jump-scare-games",
+            "single-player-horror",
+            "horror-escape"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/the-baby-in-horror/big_preview/2d1f7ebf189f438f9f9ca6200f83564c?width=448",
+            "https://static.playgama.com/p-img/pg/the-baby-in-horror/icon/2bf80c1d333f43e0a28737ce3f9141a6?width=448"
+          ],
+          "videos": [
+            {
+              "playgama_id": "d2eea67332a94ef2afbef7a6823f8bf4",
+              "external_url": "",
+              "type": "gameplay"
+            }
+          ],
+          "videoId": "d2eea67332a94ef2afbef7a6823f8bf4",
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/the-baby-in-horror/big_preview/2d1f7ebf189f438f9f9ca6200f83564c?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/the-baby-in-horror/icon/2bf80c1d333f43e0a28737ce3f9141a6?width=448",
+          "inGamePurchases": "No",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "supportedLanguages": [
+            "en-US",
+            "ru-RU"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/the-baby-in-horror?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

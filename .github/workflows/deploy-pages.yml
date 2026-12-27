@@ -28,22 +28,8 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
 
-      - name: Generate XML sitemap
-        uses: cicirello/generate-sitemap@v1
-        with:
-          base-url-path: https://nikunjprogames.github.io/
-          exclude-paths: >
-            /template.html
-            /category-template.html
-            /account.html
-            /liked-games.html
-            /play.html
-            /offline.html
-            /submission-success.html
-            /favicon-code.html
-            /NikunjProGame.html
-            /article.html
-            /crowd-rush.html
+      - name: Generate catalog data and XML sitemap
+        run: node build-site-indexes.js
 
       - name: Remove verification utility URL
         run: |

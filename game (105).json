@@ -1,0 +1,65 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "121738",
+          "slug": "obby-extreme-cart-ride",
+          "title": "Obby: Extreme Cart Ride",
+          "description": "🚀 Jumps, speed, and nonstop forward momentum — there’s no time to slow down!\n\nGet ready for a wild ride across challenging tracks where every section demands precision and quick reactions. Accelerate, overcome dangerous segments, dodge traps, and try not to fly off the track. Every mistake can cost you the victory — and that’s exactly what makes each run so exciting.\n\nAs you progress, the tracks become more difficult and the obstacles more unpredictable. Test your control skills, learn to feel the speed, and prove that you can reach the finish line even in the most extreme conditions.\n\n  What awaits you:\n\t•\tUnique tracks with unexpected turns\n\t•\tA constant sense of speed and risk\n\t•\tSpectacular falls and fun physics\n\t•\tNew ways to complete each level\n\t•\tBright emotions in every run\n\n Easy to learn, challenging to master.\nDo you have what it takes to overcome every challenge and reach the end?",
+          "howToPlayText": "🖥 PC Controls\n\t•\tW, A, S, D — Move character\n\t•\tSpace — Jump\n\t•\tRight mouse button + mouse movement — Camera control\n\n📱 Mobile Controls\n\t•\tLeft joystick — Move character\n\t•\tOn-screen button — Jump\n\t•\tRight side of the screen — Camera control",
+          "gameURL": "https://playgama.com/export/game/obby-extreme-cart-ride?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/obby-extreme-cart-ride",
+          "genres": [
+            "racing",
+            "platform",
+            "obby"
+          ],
+          "tags": [
+            "roblox-games",
+            "obstacles-games",
+            "speed-games",
+            "agility-games"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/obby-extreme-cart-ride/big-preview/bba0b3a3094c435dbc655f9502a2f7bb?width=448",
+            "https://static.playgama.com/p-img/pg/backfill/game-121738/icon/8e0c52d921f1e25860c7ca376cadc51be830848a3727e5ef05e80f863bded4e3?width=448"
+          ],
+          "videos": [
+            {
+              "playgama_id": "cc900911cb1c4242b508ac33dc348752",
+              "external_url": "",
+              "type": "gameplay"
+            }
+          ],
+          "videoId": "cc900911cb1c4242b508ac33dc348752",
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/obby-extreme-cart-ride/big-preview/bba0b3a3094c435dbc655f9502a2f7bb?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/backfill/game-121738/icon/8e0c52d921f1e25860c7ca376cadc51be830848a3727e5ef05e80f863bded4e3?width=448",
+          "inGamePurchases": "No",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "supportedLanguages": [
+            "en-US",
+            "ru-RU"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/obby-extreme-cart-ride?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

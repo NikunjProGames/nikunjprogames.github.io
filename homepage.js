@@ -154,7 +154,7 @@ async function submitRecommendationFeedback(button) {
   const row = button.closest('.recommendation-feedback');
   row.querySelectorAll('button').forEach(option => { option.disabled = true; });
   try {
-    const mood = getSelectedMood() || 'all';
+    const mood = recommendationMode === 'mood' ? getSelectedMood() || 'all' : 'all';
     const { sendPleyzFeedback } = await import('/feedback-client.js');
     await sendPleyzFeedback(user, 'recommendations', button.dataset.gameId, {
       helpful: button.dataset.helpful === 'true',
@@ -302,13 +302,16 @@ function rankGamesForUser(games) {
   });
 }
 
-const GAMES_PER_BATCH = 24;
-let currentGameBatch = 0;
+let currentRenderedGameCount = 0;
 let currentFilteredGames = [];
 let currentGameFilter = 'all';
 let gamesReady = false;
 let recommendationsReady = false;
 let recommendationMode = 'mood';
+
+function getGamesPerBatch() {
+  return window.matchMedia('(min-width: 1800px)').matches ? 40 : 28;
+}
 
 function renderGames(filter = 'all', reset = true) {
   if (!gamesReady) return;
@@ -326,7 +329,7 @@ function renderGames(filter = 'all', reset = true) {
 
   // Recalculate the filtered game list when starting a new render
   if (reset) {
-    currentGameBatch = 0;
+    currentRenderedGameCount = 0;
     currentGameFilter = filter;
     if (loadMoreButton) loadMoreButton.hidden = true;
 
@@ -355,11 +358,8 @@ function renderGames(filter = 'all', reset = true) {
   }
 
   // Calculate which games to render
-  const start = currentGameBatch * GAMES_PER_BATCH;
-  const end = Math.min(
-    start + GAMES_PER_BATCH,
-    currentFilteredGames.length
-  );
+  const start = currentRenderedGameCount;
+  const end = Math.min(start + getGamesPerBatch(), currentFilteredGames.length);
 
   const gamesToRender = currentFilteredGames.slice(start, end);
 
@@ -367,7 +367,7 @@ function renderGames(filter = 'all', reset = true) {
   gamesToRender.forEach(game => fragment.appendChild(createGameTile(game)));
   grid.appendChild(fragment);
 
-  currentGameBatch++;
+  currentRenderedGameCount = end;
   if (loadMoreButton) loadMoreButton.hidden = end >= currentFilteredGames.length;
 }
 const PLAY_MOODS = {
@@ -389,6 +389,135 @@ function getSelectedMood() {
   }
 }
 
+const moodAggregateCache = new Map();
+let activeMoodAggregateKey = '';
+let activeMoodAggregateUnsubscribe = null;
+let activeMoodAggregateGamesUnsubscribe = null;
+let moodAggregateLoadToken = 0;
+let moodAggregateLoad = null;
+
+function stopMoodAggregateListener() {
+  moodAggregateLoadToken += 1;
+  moodAggregateLoad = null;
+  activeMoodAggregateKey = '';
+  activeMoodAggregateUnsubscribe?.();
+  activeMoodAggregateGamesUnsubscribe?.();
+  activeMoodAggregateUnsubscribe = null;
+  activeMoodAggregateGamesUnsubscribe = null;
+}
+
+function loadMoodAggregate(moodKey) {
+  if (!PLAY_MOODS[moodKey] || !window.firebaseDb) return;
+  if (activeMoodAggregateKey === moodKey
+    && (activeMoodAggregateUnsubscribe || moodAggregateLoad?.moodKey === moodKey)) return;
+
+  stopMoodAggregateListener();
+  activeMoodAggregateKey = moodKey;
+  const token = moodAggregateLoadToken;
+  const pendingLoad = { moodKey, token };
+  moodAggregateLoad = pendingLoad;
+
+  void (async () => {
+    try {
+      const firestore = await import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js');
+      if (token !== moodAggregateLoadToken || activeMoodAggregateKey !== moodKey) return;
+      let legacyCounts = {};
+      let liveCounts = {};
+      const updateMoodCounts = () => {
+        const combinedCounts = { ...legacyCounts };
+        Object.entries(liveCounts).forEach(([gameId, count]) => {
+          combinedCounts[gameId] = (Number(combinedCounts[gameId]) || 0) + count;
+        });
+        moodAggregateCache.set(moodKey, combinedCounts);
+        renderRecommendedGames();
+      };
+      activeMoodAggregateUnsubscribe = firestore.onSnapshot(
+        firestore.doc(window.firebaseDb, 'moodDiscoveryAggregates', moodKey),
+        snapshot => {
+          const gameCounts = snapshot.exists() ? snapshot.data().gameCounts || {} : {};
+          legacyCounts = Object.fromEntries(
+            Object.entries(gameCounts).filter(([, count]) => Number.isSafeInteger(count) && count > 0)
+          );
+          updateMoodCounts();
+        },
+        error => {
+          console.warn('PleyZ public mood recommendations could not be loaded:', error);
+          activeMoodAggregateUnsubscribe?.();
+          activeMoodAggregateUnsubscribe = null;
+          activeMoodAggregateKey = '';
+        }
+      );
+      activeMoodAggregateGamesUnsubscribe = firestore.onSnapshot(
+        firestore.query(
+          firestore.collection(window.firebaseDb, 'moodDiscoveryAggregates', moodKey, 'games'),
+          firestore.limit(500)
+        ),
+        snapshot => {
+          liveCounts = Object.fromEntries(snapshot.docs
+            .map(document => [document.id, Number(document.data().count) || 0])
+            .filter(([, count]) => count > 0));
+          updateMoodCounts();
+        },
+        error => {
+          console.warn('PleyZ public mood votes could not be loaded:', error);
+          activeMoodAggregateGamesUnsubscribe?.();
+          activeMoodAggregateGamesUnsubscribe = null;
+        }
+      );
+    } catch (error) {
+      console.warn('PleyZ public mood recommendations could not be loaded:', error);
+    } finally {
+      if (moodAggregateLoad === pendingLoad) moodAggregateLoad = null;
+    }
+  })();
+}
+
+function getPersonalSurveyMoodVotes(uid, moodKey) {
+  if (!uid || !moodKey) return new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(`pleyz_mood_survey_votes_v1_${uid}`) || 'null');
+    if (saved?.uid !== uid || !Array.isArray(saved.answers)) return new Set();
+    return new Set(saved.answers
+      .filter(answer => Array.isArray(answer.moods) && answer.moods.includes(moodKey))
+      .map(answer => String(answer.gameId)));
+  } catch (_) {
+    return new Set();
+  }
+}
+
+function shuffleGames(games) {
+  const shuffled = [...games];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled;
+}
+
+function getRandomizedCatalogGames(limit) {
+  let seen = new Set();
+  try {
+    seen = new Set(JSON.parse(sessionStorage.getItem('pleyz_random_catalog_seen_v1') || '[]').map(String));
+  } catch (_) {}
+
+  const unseenGames = GAMES.filter(game => !seen.has(String(game.id)));
+  let selected;
+  if (unseenGames.length >= limit) {
+    selected = shuffleGames(unseenGames).slice(0, limit);
+    selected.forEach(game => seen.add(String(game.id)));
+  } else {
+    selected = shuffleGames(unseenGames);
+    const selectedIds = new Set(selected.map(game => String(game.id)));
+    selected.push(...shuffleGames(GAMES.filter(game => !selectedIds.has(String(game.id))))
+      .slice(0, limit - selected.length));
+    seen = new Set(selected.map(game => String(game.id)));
+  }
+  try {
+    sessionStorage.setItem('pleyz_random_catalog_seen_v1', JSON.stringify([...seen]));
+  } catch (_) {}
+  return selected;
+}
+
 function getPlayHistory(username) {
   if (!username) return {};
   try { return JSON.parse(localStorage.getItem(`pleyz_play_history_${username}`) || '{}'); }
@@ -404,6 +533,8 @@ function renderRecommendedGames() {
 
   const username = getCurrentUser();
   const moodKey = recommendationMode === 'mood' ? getSelectedMood() : '';
+  if (moodKey) loadMoodAggregate(moodKey);
+  else stopMoodAggregateListener();
   const recent = username ? getRecentGamesForUser(username) : [];
   const preferences = getGamePreferences();
   const recommendationFeedback = username ? getRecommendationFeedback(username, moodKey || 'all') : {};
@@ -441,6 +572,11 @@ function renderRecommendedGames() {
   });
 
   const mood = PLAY_MOODS[moodKey];
+  const publicMoodCounts = moodAggregateCache.get(moodKey) || {};
+  const personalMoodVotes = getPersonalSurveyMoodVotes(
+    window.firebaseAuth?.currentUser?.uid,
+    moodKey
+  );
   const trendingRank = new Map(TRENDING.map((entry, index) => [entry.id, index]));
   let previouslyShown = new Set();
   try { previouslyShown = new Set(JSON.parse(sessionStorage.getItem('pleyz_recommendations_shown') || '[]')); } catch (_) {}
@@ -452,7 +588,9 @@ function renderRecommendedGames() {
     const text = ` ${`${game.name} ${categories.join(' ')} ${dna.join(' ')}`.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
     const matchesMoodTerm = terms => terms.some(term => text.includes(` ${term.toLowerCase()} `));
     const moodMatch = !mood?.terms.length || (
-      matchesMoodTerm(mood.terms) && !matchesMoodTerm(mood.exclude || [])
+      personalMoodVotes.has(String(game.id))
+      || Number(publicMoodCounts[game.id]) > 0
+      || (matchesMoodTerm(mood.terms) && !matchesMoodTerm(mood.exclude || []))
     );
     let score = 0;
     categories.forEach(category => { score += categoryAffinity.get(category) || 0; });
@@ -473,7 +611,12 @@ function renderRecommendedGames() {
     if (hasCpmRecognitionBoost(game)) score += 2.5;
     if (previouslyShown.has(game.id)) score -= mood ? 4 : 0.65;
     if (recent.some(entry => entry.id === game.id)) score -= 2.5;
-    if (mood?.terms.length) score += moodMatch ? 5 : -1.5;
+    if (mood?.terms.length) {
+      const communityCount = Number(publicMoodCounts[game.id]) || 0;
+      score += matchesMoodTerm(mood.terms) && !matchesMoodTerm(mood.exclude || []) ? 5 : -1.5;
+      score += Math.min(8, Math.log2(communityCount + 1) * 1.2);
+      if (personalMoodVotes.has(String(game.id))) score += 8;
+    }
     return { game, score, categories, moodMatch };
   }).filter(item => preferences[item.game.id] !== 'dislike');
 
@@ -482,7 +625,12 @@ function renderRecommendedGames() {
   const recommendations = [];
   const categoryUse = new Map();
   const recommendationLimit = window.matchMedia('(min-width: 1800px)').matches ? 22 : 19;
-  while (recommendationPool.length && recommendations.length < recommendationLimit) {
+  if (recommendationMode === 'randomize') {
+    recommendations.push(...getRandomizedCatalogGames(recommendationLimit));
+  }
+  while (recommendationMode !== 'randomize'
+    && recommendationPool.length
+    && recommendations.length < recommendationLimit) {
     let bestIndex = 0;
     let bestScore = -Infinity;
     recommendationPool.forEach((item, index) => {
@@ -514,7 +662,9 @@ function renderRecommendedGames() {
 
   const caption = document.getElementById('recommendations-caption');
   if (caption) {
-    caption.textContent = recommendationMode === 'mood'
+    caption.textContent = recommendationMode === 'randomize'
+      ? 'A shuffled selection from the full catalog. Each game appears once before the mix repeats.'
+      : recommendationMode === 'mood'
       ? mood
         ? `Games picked for your ${mood.label.toLowerCase()} mood.`
         : 'Choose a mood to find a game for how you feel.'
@@ -554,6 +704,15 @@ function renderRecommendedGames() {
 
 const recommendationViewport = window.matchMedia('(min-width: 1800px)');
 recommendationViewport.addEventListener('change', renderRecommendedGames);
+window.addEventListener('pleyz-firestore-ready', () => {
+  const moodKey = getSelectedMood();
+  if (moodKey) loadMoodAggregate(moodKey);
+}, { once: true });
+window.addEventListener('pleyz-mood-survey-submitted', event => {
+  const currentUid = window.firebaseAuth?.currentUser?.uid;
+  if (!currentUid || event.detail?.uid !== currentUid) return;
+  renderRecommendedGames();
+});
 
 let popularCountryReady = false;
 
@@ -635,6 +794,7 @@ function initializeMoodDiscovery() {
   moodDiscoveryInitialized = true;
 
   const updateMode = mode => {
+    if (!['mood', 'for-you', 'randomize'].includes(mode)) return;
     recommendationMode = mode;
     modeButtons.forEach(button => {
       const active = button.dataset.recommendationMode === mode;
@@ -771,8 +931,10 @@ async function renderLeaderboard() {
 /* ============================================================
    GAME SEARCH
 ============================================================ */
+let gameSearchTimer = 0;
 document.getElementById('game-search').addEventListener('input', () => {
-  renderGames('all');
+  window.clearTimeout(gameSearchTimer);
+  gameSearchTimer = window.setTimeout(() => renderGames('all'), 120);
 });
 
 /* ============================================================
@@ -1112,6 +1274,7 @@ async function handleLogin() {
   const email = document.getElementById('auth-email').value.trim();
   const username = document.getElementById('auth-username').value.trim();
   const password = document.getElementById('auth-password').value;
+  const rememberMe = document.getElementById('auth-remember-me')?.checked ?? true;
   const errorEl = document.getElementById('auth-error');
   errorEl.textContent = '';
   if (!email) { errorEl.textContent = 'Email is required.'; return; }
@@ -1122,7 +1285,7 @@ async function handleLogin() {
     return;
   }
   try {
-    await window.firebaseLogin(email, password, username);
+    await window.firebaseLogin(email, password, username, rememberMe);
     setCurrentUser(username);
     updateAuthUI();
     closeLoginModal();
@@ -1136,6 +1299,7 @@ async function handleSignup() {
   const username = document.getElementById('auth-username').value.trim();
   const password = document.getElementById('auth-password').value;
   const confirmPassword = document.getElementById('auth-confirm-password').value;
+  const rememberMe = document.getElementById('auth-remember-me')?.checked ?? true;
   const errorEl = document.getElementById('auth-error');
   errorEl.textContent = '';
   if (!email) { errorEl.textContent = 'Email is required.'; return; }
@@ -1148,7 +1312,7 @@ async function handleSignup() {
     return;
   }
   try {
-    await window.firebaseSignup(email, password, username);
+    await window.firebaseSignup(email, password, username, rememberMe);
     setCurrentUser(username);
     updateAuthUI();
     closeLoginModal();

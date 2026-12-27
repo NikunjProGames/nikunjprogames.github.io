@@ -1,3 +1,5 @@
+import { buildSurveySubmission } from './mood-survey-data.mjs';
+
 const firebaseConfig = {
   apiKey: 'AIzaSyAZeHHIF2uOS-K5s6kZEffx-itN6xyxFk8',
   authDomain: 'pleyz-dd9f8.firebaseapp.com',
@@ -16,18 +18,6 @@ const moods = [
   ['weird', 'Something weird'],
   ['quick', 'Quick play'],
   ['together', 'Play together']
-];
-const categories = [
-  ['action', 'Action'],
-  ['adventure', 'Adventure'],
-  ['arcade', 'Arcade'],
-  ['casual', 'Casual'],
-  ['horror', 'Horror'],
-  ['multiplayer', 'Multiplayer'],
-  ['puzzle', 'Puzzle'],
-  ['racing', 'Racing'],
-  ['sports', 'Sports'],
-  ['strategy', 'Strategy']
 ];
 const fallbackGames = [
   { id: 95, name: 'Hazmob FPS: Online Shooter' },
@@ -101,7 +91,7 @@ function getSurveyErrorMessage(error) {
     return 'The survey could not be completed yet. Please review your picks and try again.';
   }
   if (code === 'not-found') {
-    return 'This survey session is no longer available. Start a new survey and try again.';
+    return 'The survey service is not available right now. Please try again later.';
   }
   if (code === 'invalid-argument') {
     return 'Some answers could not be accepted. Review your picks and try again.';
@@ -178,19 +168,14 @@ async function getFirebaseServices() {
   const [appModule, authModule, functionsModule] = await Promise.all([
     import('https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js'),
     import('https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js'),
-    import('https://www.gstatic.com/firebasejs/12.17.1/firebase-functions.js')
+    import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js')
   ]);
   const app = appModule.getApps().length
     ? appModule.getApp()
     : appModule.initializeApp(firebaseConfig);
   const auth = authModule.getAuth(app);
   await auth.authStateReady();
-  const functions = functionsModule.getFunctions(app, 'asia-southeast1');
-  return {
-    auth,
-    startSurvey: functionsModule.httpsCallable(functions, 'startPleyzMoodSurvey'),
-    submitSurvey: functionsModule.httpsCallable(functions, 'submitPleyzMoodSurvey')
-  };
+  return { auth, db: functionsModule.getFirestore(app), firestore: functionsModule };
 }
 
 export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
@@ -210,7 +195,7 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
   const invite = document.createElement('aside');
   invite.className = 'pleyz-mood-survey-invite';
   invite.setAttribute('role', 'status');
-  invite.innerHTML = '<div><strong>Help shape PleyZ picks</strong><p data-invite-copy>Classify 20 games and earn up to 100 PleyZ Score.</p></div><div class="pleyz-mood-survey-invite-actions"><button type="button" data-start>Start survey</button><button type="button" data-dismiss aria-label="Close survey invitation" title="Close">×</button></div>';
+  invite.innerHTML = '<div><strong>Help shape PleyZ picks</strong><p data-invite-copy>Match 20 games with a mood and earn 75 PleyZ Score.</p></div><div class="pleyz-mood-survey-invite-actions"><button type="button" data-start>Start survey</button><button type="button" data-dismiss aria-label="Close survey invitation" title="Close">×</button></div>';
   invite.hidden = true;
   document.body.appendChild(invite);
 
@@ -221,11 +206,11 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
     <form class="pleyz-mood-survey-content">
       <div class="pleyz-mood-survey-top"><span class="pleyz-mood-survey-kicker">PleyZ game discovery</span><button type="button" class="pleyz-mood-survey-close" data-close aria-label="Save progress and close survey"><span aria-hidden="true">×</span> Save &amp; close</button></div>
       <h2 id="pleyz-mood-survey-title">What fits this game?</h2>
-      <p class="pleyz-mood-survey-note">Earn 5 points per game. All 100 points are added only after all 20 answers are submitted.</p>
+      <p class="pleyz-mood-survey-note">Choose the moods that fit each game. Your 75 points are added after all 20 picks are submitted.</p>
       <p class="pleyz-mood-survey-game" data-game></p>
       <div class="pleyz-mood-survey-progress" role="progressbar" aria-label="Survey progress" aria-valuemin="1" aria-valuemax="20"><span></span></div>
       <p data-progress></p>
-      <div class="pleyz-mood-survey-options"><h3>Mood</h3><div class="pleyz-mood-survey-option-grid" data-moods></div><h3>Category</h3><div class="pleyz-mood-survey-option-grid" data-categories></div></div>
+      <div class="pleyz-mood-survey-options"><h3>Mood</h3><div class="pleyz-mood-survey-option-grid" data-moods></div></div>
       <p class="pleyz-mood-survey-status" data-status role="status" aria-live="polite"></p>
       <div class="pleyz-mood-survey-controls"><button type="button" data-back>Back</button><button type="button" data-next>Next game</button></div>
     </form>`;
@@ -263,28 +248,27 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
     inviteDue = true;
     showInvite({ force: true });
   }
-  const classify = (type, value) => {
+  const classify = value => {
     const game = session.games[questionIndex];
-    const selected = answers[game.id] || { gameId: game.id, moods: [], categories: [] };
-    const values = type === 'mood' ? selected.moods : selected.categories;
-    const existingIndex = values.indexOf(value);
-    if (existingIndex >= 0) values.splice(existingIndex, 1);
-    else values.push(value);
+    const selected = answers[game.id] || { gameId: game.id, moods: [] };
+    const existingIndex = selected.moods.indexOf(value);
+    if (existingIndex >= 0) selected.moods.splice(existingIndex, 1);
+    else selected.moods.push(value);
     answers[game.id] = selected;
     invite.querySelector('[data-invite-copy]').textContent = 'Thanks for helping us improve game discovery.';
     renderQuestion();
     writeDraft();
   };
-  const renderChoices = (container, options, type, selected) => {
+  const renderChoices = (container, options, selected) => {
     container.replaceChildren();
     options.forEach(([value, label]) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'pleyz-mood-survey-option';
       button.textContent = label;
-      const values = type === 'mood' ? selected?.moods : selected?.categories;
+      const values = selected?.moods;
       button.setAttribute('aria-pressed', String(Array.isArray(values) && values.includes(value)));
-      button.addEventListener('click', () => classify(type, value));
+      button.addEventListener('click', () => classify(value));
       container.appendChild(button);
     });
   };
@@ -302,32 +286,175 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
     const progress = dialog.querySelector('.pleyz-mood-survey-progress');
     progress.setAttribute('aria-valuenow', String(questionIndex + 1));
     progress.firstElementChild.style.width = `${((questionIndex + 1) / 20) * 100}%`;
-    renderChoices(dialog.querySelector('[data-moods]'), moods, 'mood', selected);
-    renderChoices(dialog.querySelector('[data-categories]'), categories, 'category', selected);
+    renderChoices(dialog.querySelector('[data-moods]'), moods, selected);
     dialog.querySelector('[data-back]').disabled = questionIndex === 0 || busy;
     const next = dialog.querySelector('[data-next]');
-    next.textContent = questionIndex === 19 ? 'Submit & earn 100' : 'Next game';
+    next.textContent = questionIndex === 19 ? 'Submit & earn 75' : 'Next game';
     next.disabled = busy || !selected || !Array.isArray(selected.moods) || !selected.moods.length;
     setStatus('');
   };
   const startOrResumeSession = async services => {
-    const result = await services.startSurvey({ games: sampleGames(catalog) });
-    return result.data;
+    const { auth, db, firestore } = services;
+    const user = auth.currentUser;
+    if (!user) throw new Error('Sign in to take the discovery survey.');
+
+    const userRef = firestore.doc(db, 'users', user.uid);
+    const leaderboardRef = firestore.doc(db, 'leaderboard', user.uid);
+    const sessionRef = firestore.doc(db, 'moodSurveyClientSessions', user.uid);
+    return firestore.runTransaction(db, async transaction => {
+      const [profileSnapshot, leaderboardSnapshot, sessionSnapshot] = await Promise.all([
+        transaction.get(userRef),
+        transaction.get(leaderboardRef),
+        transaction.get(sessionRef)
+      ]);
+      const profile = profileSnapshot.data() || {};
+      const leaderboard = leaderboardSnapshot.data() || {};
+      const previousSession = sessionSnapshot.data() || {};
+      const lastRewardAt = Math.max(
+        profile.moodSurveyRewardAt?.toMillis?.() || 0,
+        previousSession.completedAt?.toMillis?.() || 0
+      );
+      if (Date.now() - lastRewardAt < 14 * 24 * 60 * 60 * 1000) {
+        return {
+          eligible: false,
+          nextEligibleAt: lastRewardAt + 14 * 24 * 60 * 60 * 1000
+        };
+      }
+
+      const sessionAge = Date.now() - (previousSession.startedAt?.toMillis?.() || 0);
+      if (previousSession.status === 'started'
+        && typeof previousSession.sessionId === 'string'
+        && sessionAge < 24 * 60 * 60 * 1000) {
+        return {
+          eligible: true,
+          sessionId: previousSession.sessionId,
+          games: previousSession.gameIds.map((id, index) => ({
+            id,
+            name: previousSession.gameNames[index]
+          })),
+          startedAt: previousSession.startedAt.toMillis()
+        };
+      }
+
+      const username = String(
+        profile.username || leaderboard.username || user.displayName || user.email?.split('@')[0] || 'Player'
+      ).trim().slice(0, 40) || 'Player';
+      const score = Math.max(Number(profile.pleyzScore) || 0, Number(leaderboard.pleyzScore) || 0);
+      const gamesPlayed = Math.max(Number(profile.gamesPlayed) || 0, Number(leaderboard.gamesPlayed) || 0);
+      if (!Number.isSafeInteger(score) || !Number.isSafeInteger(gamesPlayed)) {
+        throw new Error('Your PleyZ profile could not be prepared for the survey.');
+      }
+      const now = Date.now();
+      const timestamp = firestore.serverTimestamp();
+
+      if (!profileSnapshot.exists()) {
+        transaction.set(userRef, {
+          email: user.email || '',
+          username,
+          createdAt: timestamp,
+          pleyzScore: score,
+          gamesPlayed
+        });
+      }
+      if (!leaderboardSnapshot.exists()) {
+        transaction.set(leaderboardRef, {
+          uid: user.uid,
+          username,
+          pleyzScore: score,
+          gamesPlayed,
+          updatedAt: timestamp
+        });
+      }
+
+      const games = sampleGames(catalog);
+      const sessionId = crypto.randomUUID().replace(/-/g, '');
+      transaction.set(sessionRef, {
+        uid: user.uid,
+        sessionId,
+        gameIds: games.map(game => String(game.id)),
+        gameNames: games.map(game => game.name),
+        status: 'started',
+        startedAt: timestamp
+      });
+      return { eligible: true, sessionId, games, startedAt: now };
+    });
   };
   const submitSurvey = async (services, currentSession, currentAnswers) => {
-    const answers = currentSession.games.map(game => {
-      const answer = currentAnswers[game.id];
+    const { auth, db, firestore } = services;
+    const user = auth.currentUser;
+    if (!user) throw new Error('Your sign-in has expired. Sign in again to continue.');
+    const submission = buildSurveySubmission(currentSession.games, currentAnswers);
+    const userRef = firestore.doc(db, 'users', user.uid);
+    const leaderboardRef = firestore.doc(db, 'leaderboard', user.uid);
+    const sessionRef = firestore.doc(db, 'moodSurveyClientSessions', user.uid);
+    const aggregateRefs = [...new Set(submission.classifications)].map(classification => {
+      const [gameId, mood] = classification.split(':');
       return {
-        gameId: String(game.id),
-        moods: Array.isArray(answer?.moods) ? answer.moods : [],
-        categories: Array.isArray(answer?.categories) ? answer.categories : []
+        gameId,
+        mood,
+        reference: firestore.doc(db, 'moodDiscoveryAggregates', mood, 'games', gameId)
       };
     });
-    const result = await services.submitSurvey({
-      sessionId: currentSession.sessionId,
-      answers
+
+    return firestore.runTransaction(db, async transaction => {
+      const [profileSnapshot, leaderboardSnapshot, sessionSnapshot, ...aggregateSnapshots] = await Promise.all([
+        transaction.get(userRef),
+        transaction.get(leaderboardRef),
+        transaction.get(sessionRef),
+        ...aggregateRefs.map(({ reference }) => transaction.get(reference))
+      ]);
+      const profile = profileSnapshot.data() || {};
+      const leaderboard = leaderboardSnapshot.data() || {};
+      const storedSession = sessionSnapshot.data() || {};
+      if (storedSession.sessionId !== currentSession.sessionId) {
+        throw new Error('The saved survey has changed. Start the survey again.');
+      }
+      if (storedSession.status === 'completed') return { awarded: false, alreadyCompleted: true };
+      if (!profileSnapshot.exists() || !leaderboardSnapshot.exists()) {
+        throw new Error('Your player profile is not ready yet. Refresh and try again.');
+      }
+      const lastRewardAt = Math.max(
+        profile.moodSurveyRewardAt?.toMillis?.() || 0,
+        storedSession.completedAt?.toMillis?.() || 0
+      );
+      if (Date.now() - lastRewardAt < 14 * 24 * 60 * 60 * 1000) {
+        throw new Error('Your next PleyZ survey reward is not available yet.');
+      }
+
+      const currentScore = Math.max(Number(profile.pleyzScore) || 0, Number(leaderboard.pleyzScore) || 0);
+      const gamesPlayed = Math.max(Number(profile.gamesPlayed) || 0, Number(leaderboard.gamesPlayed) || 0);
+      if (!Number.isSafeInteger(currentScore + 75) || !Number.isSafeInteger(gamesPlayed)) {
+        throw new Error('Your PleyZ Score could not be updated safely.');
+      }
+      const username = String(profile.username || leaderboard.username || 'Player').trim().slice(0, 40) || 'Player';
+      const timestamp = firestore.serverTimestamp();
+
+      transaction.update(sessionRef, {
+        status: 'completed',
+        classifications: submission.classifications,
+        pointsAwarded: 75,
+        completedAt: timestamp
+      });
+      transaction.update(userRef, {
+        pleyzScore: currentScore + 75,
+        gamesPlayed,
+        moodSurveyRewardAt: timestamp
+      });
+      transaction.update(leaderboardRef, {
+        username,
+        pleyzScore: currentScore + 75,
+        gamesPlayed,
+        updatedAt: timestamp
+      });
+      aggregateRefs.forEach(({ reference }, index) => {
+        const snapshot = aggregateSnapshots[index];
+        transaction.set(reference, {
+          count: (Number(snapshot.data()?.count) || 0) + 1,
+          updatedAt: timestamp
+        });
+      });
+      return { awarded: true, pointsAwarded: 75, pleyzScore: currentScore + 75 };
     });
-    return result.data;
   };
   const loadSession = async () => {
     if (!catalog.length) throw new Error('The game list is unavailable. Please try again later.');
@@ -422,6 +549,20 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
       }
       const result = await submitSurvey(services, session, answers);
       if (result.awarded) {
+        const surveyVotes = {
+          uid: services.auth.currentUser.uid,
+          answers: session.games.map(game => ({
+            gameId: String(game.id),
+            moods: [...new Set(answers[game.id]?.moods || [])]
+          }))
+        };
+        writeStorage(
+          `pleyz_mood_survey_votes_v1_${surveyVotes.uid}`,
+          JSON.stringify(surveyVotes)
+        );
+        window.dispatchEvent(new CustomEvent('pleyz-mood-survey-submitted', {
+          detail: surveyVotes
+        }));
         writeStorage(dismissedStorageKey, String(Date.now()));
         try {
           localStorage.removeItem(draftStorageKey);
@@ -429,7 +570,7 @@ export function initPleyzMoodSurvey({ games, context = 'home' } = {}) {
           console.warn('PleyZ mood survey could not clear saved progress:', error);
         }
         dialog.close();
-        invite.querySelector('[data-invite-copy]').textContent = 'Survey complete — 100 PleyZ Score added to your account.';
+        invite.querySelector('[data-invite-copy]').textContent = 'Survey complete — 75 PleyZ Score added to your account.';
         invite.hidden = false;
         window.setTimeout(() => { invite.hidden = true; }, 7000);
         session = null;

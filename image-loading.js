@@ -7,10 +7,10 @@
         if (!entry.isIntersecting) return;
         const image = entry.target;
         image.loading = 'eager';
-        if (!saveData) image.fetchPriority = 'high';
+        image.fetchPriority = 'auto';
         imageObserver.unobserve(image);
       });
-    }, { rootMargin: saveData ? '180px 0px' : '720px 0px' })
+    }, { rootMargin: saveData ? '150px 0px' : '360px 0px' })
     : null;
 
   function createFallbackUrl(image) {

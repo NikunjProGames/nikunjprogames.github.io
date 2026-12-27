@@ -4,42 +4,15 @@
   const lowPower = document.documentElement.classList.contains('low-power-device');
   const motionEnabled = !reducedMotion && !lowPower;
   const observed = new WeakSet();
-  const pendingReveals = new Set();
-  let gsap = null;
   let revealObserver = null;
   let titleObserver = null;
-  let revealFallbackTimer = 0;
 
   function markVisible(element) {
     element.classList.add('is-visible');
   }
 
   function reveal(element) {
-    if (!gsap) {
-      pendingReveals.add(element);
-      if (!revealFallbackTimer) {
-        revealFallbackTimer = window.setTimeout(() => {
-          pendingReveals.forEach(markVisible);
-          pendingReveals.clear();
-          revealFallbackTimer = 0;
-        }, 1200);
-      }
-      return;
-    }
-
-    gsap.fromTo(element,
-      { autoAlpha: 0, y: 18 },
-      {
-        autoAlpha: 1,
-        y: 0,
-        duration: 0.62,
-        ease: 'power2.out',
-        overwrite: 'auto',
-        onComplete() {
-          markVisible(element);
-          gsap.set(element, { clearProps: 'opacity,visibility,transform' });
-        }
-      });
+    markVisible(element);
   }
 
   function observeReveal(element) {
@@ -75,36 +48,34 @@
   }
 
   function animateTitle(title) {
+    if (typeof title.animate !== 'function') return;
     if (title.matches('#trending .trending-intro .section-title')) {
       const characters = splitIntoCharacters(title);
       if (!characters.length) return;
-      gsap.fromTo(characters,
-        { autoAlpha: 0, y: 14, rotateX: -65 },
-        {
-          autoAlpha: 1,
-          y: 0,
-          rotateX: 0,
-          duration: 0.42,
-          stagger: 0.045,
-          ease: 'power2.out',
-          onComplete() {
-            gsap.set(characters, { clearProps: 'opacity,visibility,transform' });
-          }
+      characters.forEach((character, index) => {
+        const animation = character.animate([
+          { opacity: 0, transform: 'translateY(14px) rotateX(-65deg)' },
+          { opacity: 1, transform: 'translateY(0) rotateX(0)' }
+        ], {
+          duration: 420,
+          delay: index * 45,
+          easing: 'cubic-bezier(.2,.8,.2,1)',
+          fill: 'both'
         });
+        animation.onfinish = () => animation.cancel();
+      });
       return;
     }
 
-    gsap.fromTo(title,
-      { autoAlpha: 0, x: -56 },
-      {
-        autoAlpha: 1,
-        x: 0,
-        duration: 0.72,
-        ease: 'power3.out',
-        onComplete() {
-          gsap.set(title, { clearProps: 'opacity,visibility,transform' });
-        }
-      });
+    const animation = title.animate([
+      { opacity: 0, transform: 'translateX(-56px)' },
+      { opacity: 1, transform: 'translateX(0)' }
+    ], {
+      duration: 720,
+      easing: 'cubic-bezier(.22,1,.36,1)',
+      fill: 'both'
+    });
+    animation.onfinish = () => animation.cancel();
   }
 
   function initializeTitleAnimations() {
@@ -155,29 +126,5 @@
     });
   }
 
-  if (!motionEnabled || (!revealObserver && !document.querySelector('.section-title, #about-heading'))) return;
-
-  async function loadGsap() {
-    try {
-      const module = await import('https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm');
-      gsap = module.gsap || module.default?.gsap || module.default;
-      if (typeof gsap?.fromTo !== 'function') {
-        throw new Error('GSAP loaded without its core animation API.');
-      }
-      document.documentElement.classList.add('pleyz-gsap-active');
-      initializeTitleAnimations();
-      pendingReveals.forEach(reveal);
-      pendingReveals.clear();
-      window.clearTimeout(revealFallbackTimer);
-      revealFallbackTimer = 0;
-    } catch (error) {
-      console.warn('GSAP scroll effects are unavailable; native reveals remain active.', error);
-      pendingReveals.forEach(markVisible);
-      pendingReveals.clear();
-      window.clearTimeout(revealFallbackTimer);
-      revealFallbackTimer = 0;
-    }
-  }
-
-  void loadGsap();
+  if (motionEnabled) initializeTitleAnimations();
 })();

@@ -1,0 +1,70 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "99706",
+          "slug": "kingdom-defender-tower-defense",
+          "title": "Kingdom Defender - Tower Defense",
+          "description": "Get ready for an exciting adventure where you must defend your kingdom from hordes of orcs, trolls, evil undead, and other vile creatures using towers and special abilities!\n\nFight in forests, mountains, and deserts, adapting your defensive strategy to the conditions with various upgrades and tower abilities! Summon flames beneath your enemies feet or freeze them, call in reinforcements, and battle legendary monsters to protect the kingdom from dark forces!\n\nGAME FEATURES:\n• Epic defensive battles that can captivate you for hours on end\n• A variety of special tower upgrades and abilities to help you change your strategy\n• Different enemies with unique skills, ranging from goblins to mighty undead\n• Intense boss fights never before seen in the tower defense genre\n• Extra difficulty levels that challenge your tactical skills\n• Built-in encyclopedia with descriptions of towers and special abilities\n",
+          "howToPlayText": "Place towers to stop incoming enemies. Activate abilities at the right moment to turn the tide of battle. Build your defense strategy and don't let the enemies breach the kingdom!\n\n",
+          "gameURL": "https://playgama.com/export/game/kingdom-defender-tower-defense?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/kingdom-defender-tower-defense",
+          "genres": [
+            "strategy",
+            "pve",
+            "tower-defense"
+          ],
+          "tags": [
+            "exciting-games",
+            "medieval-games",
+            "defense-games",
+            "horde-survival-games",
+            "unity-games-online"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/kingdom-defender-tower-defense/big-preview/b4378ab74fc045d28e8a084bcf58890d?width=448",
+            "https://static.playgama.com/p-img/pg/backfill/game-99706/icon/e7a642262716d1f7166bb8cf798e44d89e36dfbe3106e876e6fac9e0721c6f6b?width=448"
+          ],
+          "videos": [
+            {
+              "playgama_id": "efac4cc9b64748c7980402c7e59ccaa5",
+              "external_url": "",
+              "type": "gameplay"
+            },
+            {
+              "playgama_id": "322f8d668c064c128c951bfa064d5a78",
+              "external_url": "",
+              "type": "gameplay"
+            }
+          ],
+          "videoId": "efac4cc9b64748c7980402c7e59ccaa5",
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/kingdom-defender-tower-defense/big-preview/b4378ab74fc045d28e8a084bcf58890d?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/backfill/game-99706/icon/e7a642262716d1f7166bb8cf798e44d89e36dfbe3106e876e6fac9e0721c6f6b?width=448",
+          "inGamePurchases": "No",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "supportedLanguages": [
+            "en-US"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/kingdom-defender-tower-defense?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

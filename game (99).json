@@ -1,0 +1,89 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "148672",
+          "slug": "volleylat-3d-volleyball-online",
+          "title": "Volleylat: 3D Volleyball Online",
+          "description": "Volleylat: 3D Volleyball Online is a fast 3D online volleyball game you play right in your browser. Jump into a 6v6 Quick Match and play real-time rallies against players from all over the world. Bots fill any empty spots, so a match always starts.\n\nServe, receive, set, spike, block and dive. Hold a receive or a set to control how high the ball goes, time your jump to spike at the top, and go up at the net to shut down the other team's attack. Rallies follow real volleyball rules: serve timer, foot faults and the three-touch limit.\n\nRoll for Talents and Abilities, each with its own rarity, from Common up to Secret. Talents shape how your player plays: faster, higher jumps, stronger spikes or better defense. Abilities charge up as you touch the ball and give you a short boost when you set them off, like a super sprint, a Comet Spike or Hawk Eye.\n\nMake your player your own with outfits, balls and trails. Sign in with your Playgama account to keep your progress.\n\nPractice on your own, make a private room for your friends, or jump straight into Quick Match. It runs on PC and mobile with no download.",
+          "howToPlayText": "Move - WASD\nJump - Space\nReceive (on the ground) / Spike (in the air) - Left Click\nSet - E (also in the air)\nBlock (in the air) - Q\nDive - C\nAbility (when charged) - F\nEmote wheel - B\nAim - Mouse\nServe - Click to set the power, then click again to toss and hit\nPause - Esc\nPractice: repeat the serve - R\n\nHold the receive or the set to control the pass. You let go to hit the ball.\nEvery key can be remapped in Settings. Gamepad is supported.\nOn mobile you get an on-screen joystick and HIT / SET / JUMP / BLOCK / DIVE buttons; tap the ability bar when it's full to use it.",
+          "gameURL": "https://playgama.com/export/game/volleylat-3d-volleyball-online?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/volleylat-3d-volleyball-online",
+          "genres": [
+            "sports",
+            "3d",
+            "multiplayer",
+            "pve",
+            "pvp",
+            "ball"
+          ],
+          "tags": [
+            "3-player-games",
+            "fast-paced-games",
+            "customization-games",
+            "competitive-games",
+            "volleyball-games",
+            "1-player-games",
+            "teams-games",
+            "2-player-sports"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/volleylat-3d-volleyball-online/big_preview/66a75c226f2a42bb92880f261ab9d386?width=448",
+            "https://static.playgama.com/p-img/pg/volleylat-3d-volleyball-online/icon/7e990d7af01644f5863cb0b0ac8a2683?width=448"
+          ],
+          "videos": [
+            {
+              "playgama_id": "24fa3f7dd79a44559ab97bbb36d281a5",
+              "external_url": "",
+              "type": "gameplay"
+            }
+          ],
+          "videoId": "24fa3f7dd79a44559ab97bbb36d281a5",
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/volleylat-3d-volleyball-online/big_preview/66a75c226f2a42bb92880f261ab9d386?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/volleylat-3d-volleyball-online/icon/7e990d7af01644f5863cb0b0ac8a2683?width=448",
+          "inGamePurchases": "No",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "supportedLanguages": [
+            "en-US",
+            "ar-EG",
+            "zh-CN",
+            "de-DE",
+            "nl-NL",
+            "es-ES",
+            "fr-FR",
+            "hi-IN",
+            "id-ID",
+            "it-IT",
+            "ja-JP",
+            "ko-KR",
+            "pl-PL",
+            "pt-PT",
+            "ru-RU",
+            "th-TH",
+            "tr-TR",
+            "uk-UA",
+            "vi-VN"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/volleylat-3d-volleyball-online?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

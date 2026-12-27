@@ -80,7 +80,7 @@
         <a href="/pleyz-guide.html">How PleyZ works</a>
       </nav>
       <div class="pleyz-shell-actions">
-        <a class="pleyz-shell-button pleyz-random-link" href="/?random=1"><span aria-hidden="true">✦</span> Random game</a>
+        <a class="pleyz-shell-button pleyz-random-link" href="/?random=1">Random game</a>
         <a class="pleyz-shell-button pleyz-signin-link" href="/?signin=1">Sign in</a>
       </div>
     </header>
@@ -89,6 +89,15 @@
   document.body.prepend(shell);
   document.body.classList.add('pleyz-site-shell-active');
   document.body.classList.toggle('pleyz-immersive-game', Boolean(document.querySelector('.game-viewport')));
+  document.addEventListener('click', event => {
+    const link = event.target.closest?.('a[href]');
+    if (!link || new URL(link.href, location.href).searchParams.get('random') !== '1') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const launch = () => window.pleyzLaunchRandomGame?.();
+    if (window.pleyzLaunchRandomGame) launch();
+    else window.addEventListener('pleyz-random-game-ready', launch, { once: true });
+  }, true);
 
   const categoryNav = shell.querySelector('#pleyz-category-rail');
   categories.forEach(([label, slug]) => {
@@ -121,4 +130,5 @@
   addScript('/site-interactions.js?v=2d-motion-20261125b');
   addScript('/pleyz-effects.js?v=2d-motion-20261125b', { async: true, type: 'module' });
   addScript('/notification-center.js');
+  addScript('/random-game.js');
 })();

@@ -12,6 +12,7 @@ service-account*.json
 firebase-debug.log
 firestore-debug.log
 catalog-submission-index-*.html
+!catalog-submission-index-2026.html
 node_modules
 dist
 build

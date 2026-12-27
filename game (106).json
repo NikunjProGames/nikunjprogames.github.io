@@ -1,0 +1,67 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "125591",
+          "slug": "police-mom-simulator",
+          "title": "Police Mom Simulator",
+          "description": "Experience the busy life of a mother and police officer in Police Mom Simulator! Manage your family responsibilities while protecting the city, solving criminal cases, chasing gangsters, and completing exciting police missions.\n\nStart your day by preparing breakfast and dropping the kids at school before heading to the police station. Attend meetings with the police chief, investigate criminals, chase suspects, make arrests, and drive police cars through the city.\n\nAfter completing your police duties, spend time with your virtual family, go shopping, enjoy outings with your husband and kids, and complete different household activities.\n\nFeatures\n* Play as a police officer and virtual mom\n* Complete family and police missions\n* Solve criminal cases and investigations\n* Chase and arrest gangsters\n* Drive police cars around the city\n* Attend meetings at the police station\n* Take care of your virtual family\n* Go shopping and enjoy family outings\n* Explore a detailed 3D city\n* Smooth and easy controls\n\nBalance your family life with your police career and keep the city safe in Police Mom Simulator!\n",
+          "howToPlayText": "Desktop\nWASD = Movement\nLeft Shift = Sprint\nCtrl = Settings\nP = Pause\nF = Action\nI = Instruction\n\nMobile:\nOn-Screen Joystick: Move in all directions by dragging the joystick.",
+          "gameURL": "https://playgama.com/export/game/police-mom-simulator?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/police-mom-simulator",
+          "genres": [
+            "simulation",
+            "3d",
+            "police"
+          ],
+          "tags": [
+            "games-for-pc",
+            "mission-games",
+            "addictive-games",
+            "mom-games",
+            "life-simulation-games",
+            "crime-games",
+            "1-player-games"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/preview/3fa4fde530374749adae551247dc080a?width=448",
+            "https://static.playgama.com/p-img/pg/icon/fb927086cb594901af8e72c3d2854fef?width=448"
+          ],
+          "videos": [
+            {
+              "playgama_id": "06dde62902e846cfb56b64af66f5faa9",
+              "external_url": "",
+              "type": "gameplay"
+            }
+          ],
+          "videoId": "06dde62902e846cfb56b64af66f5faa9",
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/preview/3fa4fde530374749adae551247dc080a?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/icon/fb927086cb594901af8e72c3d2854fef?width=448",
+          "inGamePurchases": "No",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "supportedLanguages": [
+            "en-US"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/police-mom-simulator?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

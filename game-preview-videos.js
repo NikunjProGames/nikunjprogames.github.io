@@ -72,5 +72,22 @@ window.PLEYZ_GAME_PREVIEW_VIDEOS = Object.freeze({
   "177": "https://static.playgama.com/p-video/149af4177b9f431bba0b4da256512f6b/orig_length_h320.mp4",
   "179": "https://static.playgama.com/p-video/967797b5f82241c7ad77e3e35b582adb/orig_length_h320.mp4",
   "200": "https://static.playgama.com/p-video/04b1c3dcca7e466da3c3219604a40f17/orig_length_h320.mp4",
-  "260": "https://static.playgama.com/p-video/100a7073f49e40e1a46f43caf468f1ba/orig_length_h320.mp4"
+  "260": "https://static.playgama.com/p-video/100a7073f49e40e1a46f43caf468f1ba/orig_length_h320.mp4",
+  "265": "https://static.playgama.com/p-video/3dcc65c7d6f943bd93351b3813a49268/orig_length_h320.mp4",
+  "266": "https://static.playgama.com/p-video/d530794a9be74ff38f8c4f5106470afd/orig_length_h320.mp4",
+  "269": "https://static.playgama.com/p-video/c710f45cd6df5968ea4fe3ed9a74f8a7/orig_length_h320.mp4",
+  "270": "https://static.playgama.com/p-video/d2eea67332a94ef2afbef7a6823f8bf4/orig_length_h320.mp4",
+  "272": "https://static.playgama.com/p-video/c439a13196534b6cb2c95e55bccd45f8/orig_length_h320.mp4",
+  "273": "https://static.playgama.com/p-video/949821f4cfe645e1b12cf141568b714b/orig_length_h320.mp4",
+  "274": "https://static.playgama.com/p-video/102adae7dedb43b5a598de3880132f58/orig_length_h320.mp4",
+  "275": "https://static.playgama.com/p-video/06dde62902e846cfb56b64af66f5faa9/orig_length_h320.mp4",
+  "276": "https://static.playgama.com/p-video/cc900911cb1c4242b508ac33dc348752/orig_length_h320.mp4",
+  "277": "https://static.playgama.com/p-video/8f6d4688f01002fb6e226df1db1e585b/orig_length_h320.mp4",
+  "278": "https://static.playgama.com/p-video/efac4cc9b64748c7980402c7e59ccaa5/orig_length_h320.mp4",
+  "279": "https://static.playgama.com/p-video/40b91c1dd7ba4146a54196bb7beebd1d/orig_length_h320.mp4",
+  "280": "https://static.playgama.com/p-video/4b6fbf5ad75a4e49aba0fd37562aca97/orig_length_h320.mp4",
+  "281": "https://static.playgama.com/p-video/cba8f0eaee3646ffab452afca8f5cccc/orig_length_h320.mp4",
+  "282": "https://static.playgama.com/p-video/24fa3f7dd79a44559ab97bbb36d281a5/orig_length_h320.mp4",
+  "283": "https://static.playgama.com/p-video/5c51e3a91b554d78963d6f0cc9d7c0d5/orig_length_h320.mp4",
+  "284": "https://static.playgama.com/p-video/582e8136910fe59e70a12940631ce1d7/orig_length_h320.mp4"
 });

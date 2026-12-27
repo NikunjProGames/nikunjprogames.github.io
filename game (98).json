@@ -1,0 +1,71 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "159800",
+          "slug": "train-company",
+          "title": "Train Company",
+          "description": "Become a train driver and build your own railway company in Train Company, a 3D train simulator with railway tycoon elements!\n\nTake control of powerful diesel locomotives, electric locomotives and commuter trains. Transport passengers, deliver cargo, complete contracts and earn money to expand your railway business.\n\nExplore a detailed railway network with stations, bridges, tunnels and industrial facilities. Switch tracks, follow railway signals, observe speed limits and adapt to changing weather conditions.\n\nBuy new locomotives and wagons, assemble your own trains, upgrade your fleet, develop your industrial facilities and research new technologies.\n\nGame features:\n• Realistic train physics and driving controls\n• Detailed locomotives and passenger trains\n• Passenger transportation and freight deliveries\n• Railway switches, signals and speed limits\n• Dynamic weather and a day-night cycle\n• Multiple camera views\n• Train customization and upgrades\n• Company management and industrial production\n• Missions, achievements and daily rewards\n\nStart with your first passenger journey and grow your business into a thriving railway company!",
+          "howToPlayText": "Your goal is to become a successful train driver and grow your railway company.\n\nFollow the tutorial to complete your first passenger journey. Stop at platforms, open the doors to let passengers board, close them and drive to the next station.\n\nTransport passengers, deliver cargo and complete contracts to earn money and experience. Purchase new trains, upgrade your equipment and expand your business.\n\nWatch railway signals, follow speed limits and brake early to stop safely at stations. Switch tracks to reach your destination.\n\nDesktop controls:\nW / S – Increase or decrease power and braking\nQ – Open or close doors\nT – Switch tracks\nR – Reverse direction when stopped\nM – Open the map\nTab – Change camera view\nSpace – Sound the horn\nB – Whistle\nL – Toggle headlights\nC / V – Couple or uncouple wagons\nH – Show or hide control hints\nEsc / P – Pause the game\n\nMobile controls:\nUse the on-screen buttons and drag the control lever up to accelerate or down to brake. Select A to maintain your current speed. Tap the map to plan your journey.\n\nComplete missions, unlock new opportunities and build your railway company!",
+          "gameURL": "https://playgama.com/export/game/train-company?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/train-company",
+          "genres": [
+            "simulation",
+            "3d",
+            "tycoon",
+            "management",
+            "driving",
+            "train"
+          ],
+          "tags": [
+            "city-building-games",
+            "mission-games",
+            "casual-games",
+            "business-games",
+            "webgl-games",
+            "1-player-games",
+            "resource-management-games"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/preview/db57f13157e045ff92e2df69903df691?width=448",
+            "https://static.playgama.com/p-img/pg/icon/5838453410824c588a89f5baaf998ad0?width=448"
+          ],
+          "videos": [
+            {
+              "playgama_id": "5c51e3a91b554d78963d6f0cc9d7c0d5",
+              "external_url": "",
+              "type": "gameplay"
+            }
+          ],
+          "videoId": "5c51e3a91b554d78963d6f0cc9d7c0d5",
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/preview/db57f13157e045ff92e2df69903df691?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/icon/5838453410824c588a89f5baaf998ad0?width=448",
+          "inGamePurchases": "Yes",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "supportedLanguages": [
+            "en-US",
+            "ru-RU"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/train-company?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

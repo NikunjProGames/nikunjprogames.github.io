@@ -1,12 +1,13 @@
 # PleyZ
 
-> PleyZ is an independently developed browser gaming platform with 250+ cataloged games, mood-based game discovery, searchable genres, and personalized recommendations for signed-in players.
+> PleyZ is an independently developed browser gaming platform with 250+ cataloged games, mood-based and randomized game discovery, searchable genres, and personalized recommendations for signed-in players.
 
 ## What PleyZ offers
 
 PleyZ brings a catalog of more than 250 browser games, mood-based discovery, browser-based play, and player features together in one platform. Players can browse the catalog without creating an account; personalized For You recommendations use a signed-in player's own play history, preferences, and feedback. Individual games may have their own requirements, advertisements, loading times, or device limitations.
 
 - **Mood-based discovery:** Choose a mood or intent—Intense, Make Me Think, Low-Key, Challenge Me, Something Weird, Quick Games, or Play Together—to get relevant game suggestions.
+- **Randomise catalog:** Explore shuffled selections from the full catalog. Games are not repeated in the current browser session until the available catalog has been shown.
 - **Search and categories:** Search the catalog and explore games by category and genre, including action, adventure, arcade, puzzle, racing, sports, strategy, simulation, casual, multiplayer, and more.
 - **Curated and popular games:** Browse handpicked trending picks, featured games, rotating locally popular selections, and PleyZ Picks.
 - **Game information:** Game pages provide available descriptions, controls, instructions, supported details, and related recommendations to help players decide what to play.
@@ -22,7 +23,7 @@ PleyZ brings a catalog of more than 250 browser games, mood-based discovery, bro
 
 ## Main pages
 
-- [Homepage](https://nikunjprogames.github.io/): Mood discovery, curated picks, popular games, search, categories, and game catalog.
+- [Homepage](https://nikunjprogames.github.io/): Mood discovery, randomized catalog picks, personalized For You recommendations, curated picks, popular games, search, categories, and game catalog.
 - [About PleyZ](https://nikunjprogames.github.io/about-us.html): Platform background and features.
 - [Frequently asked questions](https://nikunjprogames.github.io/faq.html): Answers about games, accounts, PleyZ Score, submissions, and support.
 - [How PleyZ works](https://nikunjprogames.github.io/pleyz-guide.html): A guide to game discovery, score, submissions, and contacting PleyZ.

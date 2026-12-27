@@ -1,0 +1,68 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "124115",
+          "slug": "dream-home",
+          "title": "Dream Home",
+          "description": "A cozy 3D builder where you design and furnish your very own house from scratch. Raise walls and floors, paint them any color, hang wallpaper, lay flooring, arrange furniture, and decorate the yard: from flower beds and a campfire to a pool and a fountain.\n\nFinished a room? Step inside! First-person walk mode lets you stroll through your house, climb the stairs, and see the result with your own eyes, by day and by night.\n\nWant more than a sandbox? Fill client orders: build to the brief, get graded on your work, earn experience, and level up. A special challenge order is available every day. As you level up, new plots unlock — so you can work on several houses at once.",
+          "howToPlayText": "Controls on computer: mouse — building and camera (right button — rotate, wheel — zoom), WASD/arrows — move camera, R — rotate item, Delete — sell, Esc — exit walk mode.\n\nControls on phone: tap — build and select, two fingers — rotate and zoom camera, joystick — walking in walk mode.",
+          "gameURL": "https://playgama.com/export/game/dream-home?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/dream-home",
+          "genres": [
+            "simulation",
+            "girls",
+            "3d",
+            "decoration",
+            "cozy"
+          ],
+          "tags": [
+            "customization-games",
+            "house-games",
+            "creativity-games",
+            "1-player-games",
+            "building-games",
+            "beauty-games"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/dream-home/big_preview/8c190b3dd4ba4eb6a5a32387687c2393?width=448",
+            "https://static.playgama.com/p-img/pg/dream-home/icon/8aa427a5402c434baf3abc04217fa099?width=448"
+          ],
+          "videos": [
+            {
+              "playgama_id": "949821f4cfe645e1b12cf141568b714b",
+              "external_url": "",
+              "type": "gameplay"
+            }
+          ],
+          "videoId": "949821f4cfe645e1b12cf141568b714b",
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/dream-home/big_preview/8c190b3dd4ba4eb6a5a32387687c2393?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/dream-home/icon/8aa427a5402c434baf3abc04217fa099?width=448",
+          "inGamePurchases": "No",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "supportedLanguages": [
+            "en-US",
+            "ru-RU"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/dream-home?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

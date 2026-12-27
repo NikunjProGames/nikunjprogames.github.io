@@ -1,0 +1,68 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "127000",
+          "slug": "eat-the-whole-supermarket",
+          "title": "Eat the Whole Supermarket",
+          "description": "Eat your way through an entire supermarket! Munch on snacks, giant burgers and whole shelves, then burn the calories on treadmills to earn cash. Spend it on a bigger stomach, multi-bites, longer reach and fun tools like a food magnet, shopping cart and vacuum. \n\nTrigger crazy events from Mr. Munch, such as the Bacon Army, and conquer three stores: Munch Mart, the night-time Munch Mini and the giant two-floor Munch Mall. \n\nEat every last calorie in a store to win its grand prize, with $1,000,000 in Munch Mart!",
+          "howToPlayText": "PC: WASD / Arrow keys - move\nLeft mouse button (hold) - eat\nRight mouse button (drag) - rotate camera\nMouse wheel - zoom\nSpace - jump\n1-4 - toggle tools, 5-7 - use items\nTab - upgrades, R - events, L - missions, E - food index\nP / Esc - pause\nMobile: joystick to move, Eat and Jump buttons",
+          "gameURL": "https://playgama.com/export/game/eat-the-whole-supermarket?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/eat-the-whole-supermarket",
+          "genres": [
+            "arcade",
+            "funny",
+            "obby"
+          ],
+          "tags": [
+            "casual-games",
+            "hyper-casual-games",
+            "addictive-games",
+            "burger-games",
+            "shop-games",
+            "1-player-games",
+            "eating-games"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/eat-the-whole-supermarket/big_preview/6eac6108751d4098bb9a6fdd5e00709b?width=448",
+            "https://static.playgama.com/p-img/pg/eat-the-whole-supermarket/icon/d465526ce0f245f3a2baf8d7fc3a4b2f?width=448"
+          ],
+          "videos": [
+            {
+              "playgama_id": "c439a13196534b6cb2c95e55bccd45f8",
+              "external_url": "",
+              "type": "gameplay"
+            }
+          ],
+          "videoId": "c439a13196534b6cb2c95e55bccd45f8",
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/eat-the-whole-supermarket/big_preview/6eac6108751d4098bb9a6fdd5e00709b?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/eat-the-whole-supermarket/icon/d465526ce0f245f3a2baf8d7fc3a4b2f?width=448",
+          "inGamePurchases": "Yes",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": true
+          },
+          "supportedLanguages": [
+            "en-US",
+            "ru-RU"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/eat-the-whole-supermarket?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}

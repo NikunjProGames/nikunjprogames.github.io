@@ -22,7 +22,7 @@
   <link rel="manifest" href="/site.webmanifest" />
 
   <title>Mood-Based Browser Games &amp; Gaming Platform | PleyZ</title>
-  <meta name="description" content="Play 250+ free browser games on PleyZ. Discover games by mood, browse genres, and get recommendations based on your play history and preferences when signed in." />
+  <meta name="description" content="Play 250+ free browser games on PleyZ. Discover by mood, explore randomized catalog picks, browse genres, or get personalized recommendations when signed in." />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
 
   <meta name="msvalidate.01" content="094E1ED761D7CE3B597F41F2347CD317" />
@@ -32,7 +32,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nikunjprogames.github.io/" />
   <meta property="og:title" content="Mood-Based Browser Gaming Platform | PleyZ" />
-  <meta property="og:description" content="Play 250+ free browser games on PleyZ. Discover games by mood, browse genres, and get recommendations based on your play history and preferences when signed in." />
+  <meta property="og:description" content="Play 250+ free browser games on PleyZ. Discover by mood, explore randomized catalog picks, browse genres, or get personalized recommendations when signed in." />
   <meta property="og:site_name" content="PleyZ Games" />
   <meta property="og:image" content="https://nikunjprogames.github.io/icon-512.png" />
   <meta property="og:image:alt" content="PleyZ Games - Handpicked Games Worth Playing" />
@@ -40,7 +40,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:url" content="https://nikunjprogames.github.io/" />
   <meta name="twitter:title" content="Mood-Based Browser Gaming Platform | PleyZ" />
-  <meta name="twitter:description" content="Play 250+ free browser games on PleyZ. Discover games by mood, browse genres, and get recommendations based on your play history and preferences when signed in." />
+  <meta name="twitter:description" content="Play 250+ free browser games on PleyZ. Discover by mood, explore randomized catalog picks, browse genres, or get personalized recommendations when signed in." />
   <meta name="twitter:image" content="https://nikunjprogames.github.io/icon-512.png" />
   <meta name="twitter:image:alt" content="PleyZ Games - Handpicked Games Worth Playing" />
 
@@ -60,7 +60,7 @@
         "url": "https://nikunjprogames.github.io/",
         "name": "PleyZ Games",
         "alternateName": "PleyZ",
-        "description": "PleyZ is a free browser gaming platform with more than 250 games, mood-based discovery, searchable genres, curated picks, and personalized recommendations based on each signed-in player's own play history and preferences.",
+        "description": "PleyZ is a free browser gaming platform with more than 250 games, mood-based discovery, randomized catalog picks, searchable genres, curated picks, and personalized recommendations based on each signed-in player's own play history and preferences.",
         "publisher": {
           "@id": "https://nikunjprogames.github.io/#organization"
         },
@@ -71,7 +71,7 @@
         "@id": "https://nikunjprogames.github.io/#webpage",
         "url": "https://nikunjprogames.github.io/",
         "name": "PleyZ: Mood-Based Browser Gaming Platform",
-        "description": "Explore more than 250 browser games on PleyZ, a free gaming platform for mood-based discovery, searchable genres, curated picks, and browser play. The For You recommendation engine ranks games using a signed-in player's own play history, preferences, and feedback. Browsing the catalog does not require an account; personalized recommendations require sign-in.",
+        "description": "Explore more than 250 browser games on PleyZ, a free gaming platform for mood-based discovery, randomized catalog picks, searchable genres, curated picks, and browser play. The For You recommendation engine ranks games using a signed-in player's own play history, preferences, and feedback. Browsing the catalog does not require an account; personalized recommendations require sign-in.",
         "isPartOf": {
           "@id": "https://nikunjprogames.github.io/#website"
         },
@@ -86,9 +86,10 @@
         "name": "PleyZ Games",
         "alternateName": "PleyZ",
         "url": "https://nikunjprogames.github.io/",
-        "description": "PleyZ is an independently developed browser gaming platform with more than 250 free online games. Players can discover games by mood, search genres, explore curated and popular picks, and get personalized For You recommendations based on their own play history, preferences, and feedback when signed in. The platform also offers player profiles, liked and recently played games, PleyZ Score, a leaderboard, optional notifications, and an installable web app on supported browsers.",
+        "description": "PleyZ is an independently developed browser gaming platform with more than 250 free online games. Players can discover games by mood, explore randomized catalog selections, search genres, browse curated and popular picks, and get personalized For You recommendations based on their own play history, preferences, and feedback when signed in. The platform also offers player profiles, liked and recently played games, PleyZ Score, a leaderboard, optional notifications, and an installable web app on supported browsers.",
         "knowsAbout": [
           "Mood-based browser game discovery",
+          "Randomized catalog game discovery with session-level variety",
           "A catalog of more than 250 browser games",
           "Online games across action, arcade, puzzle, racing, sports, strategy, simulation, casual, and multiplayer genres",
           "A personalized For You recommendation engine based on a signed-in player's own play history, preferences, and feedback",
@@ -1357,6 +1358,25 @@
       border-color: var(--blue-1);
       box-shadow: 0 0 10px rgba(0,191,255,0.25);
     }
+    .auth-modal-box .auth-remember-label {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--text-dim);
+      font: 600 0.9rem 'Rajdhani', sans-serif;
+      letter-spacing: 0;
+      cursor: pointer;
+    }
+    .auth-modal-box .auth-remember-label input {
+      width: 1rem;
+      height: 1rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      accent-color: var(--purple-1);
+    }
     .form-note { font-size: 0.75rem; color: var(--text-dim); margin-bottom: 1.5rem; }
     .form-error { color: #ff6b6b; font-size: 0.78rem; min-height: 1rem; margin-bottom: 0.5rem; }
 
@@ -1673,7 +1693,7 @@
 
   <div class="nav-actions">
     <button id="random-game-button" class="btn btn-outline" type="button" aria-label="Play a random game" data-hint="Jump straight into a surprise pick from the game library.">
-      <i class="fas fa-dice"></i> Random
+      Random game
     </button>
 
     <div class="recent-games-wrapper">
@@ -1733,10 +1753,12 @@
       <p class="discovery-copy" id="recommendations-caption">Choose a mood to find a game for how you feel.</p>
     </div>
   </div>
-  <div class="recommendation-mode-switch" role="group" aria-label="Choose how games are recommended">
+  <div class="recommendation-mode-switch" role="group" aria-label="Choose how games are discovered">
     <button class="recommendation-mode is-active" type="button" data-recommendation-mode="mood" aria-controls="mood-options recommended-grid" aria-pressed="true"><span aria-hidden="true">✦</span> Mood Based</button>
     <button class="recommendation-mode" type="button" data-recommendation-mode="for-you" aria-controls="recommended-grid" aria-pressed="false" title="AI-based picks use your signed-in play history, likes, feedback, and recent activity."><span aria-hidden="true">◎</span> AI Based</button>
+    <button class="recommendation-mode" type="button" data-recommendation-mode="randomize" aria-controls="recommended-grid" aria-pressed="false" title="Shuffle through the catalog without repeating a game until you have seen the full mix."><span aria-hidden="true">↻</span> Randomise catalog</button>
   </div>
+  <p class="discovery-copy recommendation-method-copy">Choose a mood for games that fit the moment, use AI Based for personal picks from your activity and feedback, or Randomise catalog to explore shuffled games without repeats until you have seen the full mix.</p>
   <div class="mood-options" id="mood-options" role="group" aria-label="Choose a gaming mood">
     <button class="mood-option" type="button" data-mood="intense" aria-pressed="false"><span class="mood-option-icon" aria-hidden="true">⚡</span><span class="mood-option-text"><strong>Intense</strong><small>High-energy action</small></span></button>
     <button class="mood-option" type="button" data-mood="think" aria-pressed="false"><span class="mood-option-icon" aria-hidden="true">🧠</span><span class="mood-option-text"><strong>Make Me Think</strong><small>Puzzles and strategy</small></span></button>
@@ -2025,13 +2047,19 @@
       <label for="auth-confirm-password">Confirm Password</label>
       <input type="password" id="auth-confirm-password" placeholder="Confirm your password" autocomplete="new-password" />
     </div>
+    <div class="form-group">
+      <label class="auth-remember-label" for="auth-remember-me">
+        <input type="checkbox" id="auth-remember-me" checked />
+        Remember me on this browser
+      </label>
+    </div>
     <p class="form-note"><i class="fas fa-save" style="color:var(--blue-1);"></i> &nbsp; Save your account profile and existing scores across devices.</p>
     <div class="form-error" id="auth-error"></div>
     <button class="btn btn-primary" style="width:100%; justify-content:center;" id="auth-submit-button" onclick="handleAuthSubmit()">
       <i class="fas fa-sign-in-alt"></i> Sign In
     </button>
     <p class="form-note" id="auth-note" style="margin-top:1rem; color:var(--text-dim);">New here? Create an account to keep your progress.</p>
-    <p class="form-note" style="margin-top:0.35rem; color:var(--text-dim); font-size:0.8rem;">Note: your credentials are stored securely with Firebase Auth.</p>
+    <p class="form-note" style="margin-top:0.35rem; color:var(--text-dim); font-size:0.8rem;">Uncheck “Remember me” to stay signed in only until this browser session ends.</p>
   </div>
 </div>
 
@@ -2091,11 +2119,21 @@
   // Auth is required for cross-device accounts. Keep optional services out of
   // this startup path so an Analytics or Firestore issue cannot block sign-in.
   window.firebaseAuthReady = import("https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js").then(m => {
-    const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } = m;
+    const {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      setPersistence,
+      browserLocalPersistence,
+      browserSessionPersistence
+    } = m;
     const auth = getAuth(app);
     window.firebaseAuth = auth;
 
-    window.firebaseLogin = async (email, password, usernameOverride = null) => {
+    window.firebaseLogin = async (email, password, usernameOverride = null, rememberMe = true) => {
+      await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
       const cred = await signInWithEmailAndPassword(auth, email, password);
       const safeUsername = (usernameOverride || cred.user.displayName || (email.split('@')[0] || 'Player')).trim();
       if (safeUsername) setCurrentUser(safeUsername);
@@ -2105,7 +2143,8 @@
       }
       return cred.user;
     };
-    window.firebaseSignup = async (email, password, usernameOverride = null) => {
+    window.firebaseSignup = async (email, password, usernameOverride = null, rememberMe = true) => {
+      await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
       const cred = await createUserWithEmailAndPassword(auth, email, password);
       const safeUsername = (usernameOverride || cred.user.displayName || (email.split('@')[0] || 'Player')).trim();
       // create user document in Firestore when created
@@ -2140,6 +2179,7 @@
     const { getFirestore, collection, query, orderBy, limit, getDocs } = m;
     const db = getFirestore(app);
     window.firebaseDb = db;
+    window.dispatchEvent(new Event('pleyz-firestore-ready'));
 
     const { getFunctions, httpsCallable } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-functions.js");
     const functions = getFunctions(app, 'asia-southeast1');
@@ -2722,7 +2762,7 @@ setTimeout(() => {
     #recommendations .mood-discovery-title { font-size: clamp(1.45rem, 6.4vw, 1.9rem); line-height: 1.14; letter-spacing: -0.02em; text-wrap: initial; }
     #recommendations .discovery-copy { display: block !important; max-width: 34rem; margin: 0.45rem 0 0; color: rgba(232,232,255,0.78); font-size: 0.82rem; line-height: 1.45; }
     .recommendation-mode-switch { display: flex; width: 100%; margin: 0 0 0.7rem; }
-    .recommendation-mode { flex: 1; min-height: 46px; min-width: 0; padding: 0.5rem 0.4rem; font-size: 0.85rem; }
+    .recommendation-mode { flex: 1 1 0; min-height: 46px; min-width: 0; padding: 0.45rem 0.25rem; font-size: 0.78rem; }
     .mood-options { column-gap: 0.45rem; row-gap: 0.8rem; margin-bottom: 0.8rem; }
     .mood-option { min-height: 54px; padding: 0.5rem; gap: 0.45rem; border-radius: 10px; background: rgba(255,255,255,0.035); }
     .mood-option-icon { width: 30px; height: 30px; flex-basis: 30px; border-radius: 8px; font-size: 0.95rem; }
@@ -2731,6 +2771,7 @@ setTimeout(() => {
   }
   @media (max-width: 360px) {
     #recommendations { padding: 0.8rem; }
+    .recommendation-mode { padding: 0.4rem 0.15rem; font-size: 0.72rem; }
     #recommendations .mood-discovery-title { font-size: 1.35rem; }
     .mood-options { column-gap: 0.35rem; row-gap: 0.8rem; }
     .mood-option { min-height: 56px; padding: 0.4rem; gap: 0.35rem; }
@@ -2876,8 +2917,14 @@ setTimeout(() => {
       padding: 0;
       justify-content: center;
     }
-    #random-game-button { font-size: 0; }
-    #random-game-button i,
+    #random-game-button {
+      width: auto;
+      min-width: 66px;
+      padding: 0 0.45rem;
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+    #random-game-button i { display: none; }
     #recent-toggle-button .desktop-label i { font-size: 1rem; }
     #recent-toggle-button .desktop-label { font-size: 0; }
     #profile-avatar-button { width: 40px; height: 40px; flex-basis: 40px; }
@@ -3116,6 +3163,14 @@ setTimeout(() => {
   html.low-power-device .scroll-reveal { opacity: 1; transform: none; transition: none; }
   html.low-power-device .game-card { transform: none; }
   html.low-power-device .game-thumb img.custom-game-image { transition-duration: 220ms; }
+  @media (min-width: 2700px) {
+    #games #games-grid {
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 1.5rem 1.25rem;
+    }
+    #games #games-grid .game-card { gap: 0.65rem; }
+    #games #games-grid .game-name { font-size: 0.95rem; line-height: 1.3; }
+  }
 </style>
 <dialog class="install-help-dialog" id="install-help-dialog" aria-labelledby="install-help-title">
   <h2 id="install-help-title">Install PleyZ</h2>
@@ -3185,7 +3240,7 @@ setTimeout(() => {
       if (loader.isConnected && navigator.onLine && ['slow-2g', '2g'].includes(connectionType)) {
         note.hidden = false;
       }
-    }, 2200);
+    }, 900);
     let finished = false;
     const finish = () => {
       if (finished) return;
@@ -3195,7 +3250,7 @@ setTimeout(() => {
       window.setTimeout(() => loader.remove(), 220);
     };
     window.addEventListener('pleyz-home-critical-ready', finish, { once: true });
-    window.setTimeout(finish, 5000);
+    window.setTimeout(finish, 1600);
   })();
 </script>
 </body>

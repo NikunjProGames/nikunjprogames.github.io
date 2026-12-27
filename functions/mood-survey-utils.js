@@ -1,10 +1,6 @@
 const surveyMoods = new Set([
   'intense', 'think', 'tired', 'challenge', 'weird', 'quick', 'together'
 ]);
-const surveyCategories = new Set([
-  'action', 'adventure', 'arcade', 'casual', 'horror',
-  'multiplayer', 'puzzle', 'racing', 'sports', 'strategy'
-]);
 
 function normalizeSurveyGames(input) {
   if (!Array.isArray(input) || input.length !== 20) {
@@ -35,30 +31,35 @@ function normalizeSurveyAnswers(input, games) {
     if (!allowedIds.has(gameId) || seen.has(gameId)) {
       throw new Error('A survey answer has an invalid or duplicate game.');
     }
-    if (Array.isArray(answer.moods) && Array.isArray(answer.categories)) {
-      if (!answer.moods.length || answer.moods.some(value => !surveyMoods.has(String(value)))) {
+    if (Array.isArray(answer.moods)) {
+      if (answer.categories !== undefined
+        || !answer.moods.length
+        || answer.moods.length > surveyMoods.size
+        || answer.moods.some(value => !surveyMoods.has(String(value)))) {
         throw new Error('Choose at least one valid mood for every game.');
       }
-      if (answer.categories.some(value => !surveyCategories.has(String(value)))) {
-        throw new Error('Choose only valid categories.');
-      }
       seen.add(gameId);
-      return {
-        gameId,
-        moods: [...new Set(answer.moods.map(String))],
-        categories: [...new Set(answer.categories.map(String))]
-      };
+      return { gameId, moods: [...new Set(answer.moods.map(String))] };
     }
     const type = answer.type;
     const value = String(answer.value || '');
-    if ((type === 'mood' && !surveyMoods.has(value))
-      || (type === 'category' && !surveyCategories.has(value))
-      || !['mood', 'category'].includes(type)) {
-      throw new Error('Choose a valid mood or category for every game.');
+    if (type !== 'mood' || !surveyMoods.has(value)) {
+      throw new Error('Choose a valid mood for every game.');
     }
     seen.add(gameId);
-    return { gameId, type, value };
+    return { gameId, moods: [value] };
   });
 }
 
-module.exports = { normalizeSurveyAnswers, normalizeSurveyGames };
+function groupSurveyMoodVotes(answers) {
+  const votes = new Map();
+  answers.forEach(({ gameId, moods }) => {
+    moods.forEach(mood => {
+      if (!votes.has(mood)) votes.set(mood, []);
+      votes.get(mood).push(gameId);
+    });
+  });
+  return Object.fromEntries(votes);
+}
+
+module.exports = { groupSurveyMoodVotes, normalizeSurveyAnswers, normalizeSurveyGames };

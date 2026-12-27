@@ -1,0 +1,65 @@
+{
+  "input": null,
+  "sort": null,
+  "segments": [
+    {
+      "title": "Specially for you",
+      "count": 1,
+      "hits": [
+        {
+          "id": "127450",
+          "slug": "eon-planet-evolution",
+          "title": "EON: Planet Evolution",
+          "description": "An evolution clicker about a living planet. You are Eon, the spirit of life: touch a young lava world and guide life through nine eras — from the first cells and the Cambrian Explosion to dinosaurs, mammals, the awakening of mind and civilization. The planet changes before your eyes: oceans cool, forests grow, city lights come on and a megaproject rises in orbit. Build the Ark of Life, seed new worlds with their own looks and moons, and open a galaxy of endless cycles, Wonders, Laws, trials and expeditions.",
+          "howToPlayText": "Goal: grow life from the first molecule to a star-faring civilization, then seed new worlds.\nDesktop: click the planet (or press Space) to create energy; buy life forms in the Life tab; spend DNA on traits in the Evolution tab and press \"Make the leap\" to enter a new era. Keys 1–8 cast Eon powers, M toggles sound, Esc or P pauses.\nMobile: tap the planet to create energy; switch tabs at the bottom of the screen; Eon powers are the round buttons on the scene.\nKeep the temperature near the white mark for a harmony bonus. Progress is saved automatically.",
+          "gameURL": "https://playgama.com/export/game/eon-planet-evolution?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487",
+          "playgamaGameUrl": "https://playgama.com/game/eon-planet-evolution",
+          "genres": [
+            "idle"
+          ],
+          "tags": [
+            "casual-games",
+            "addictive-games",
+            "1-player-games",
+            "incremental-games",
+            "science-games",
+            "planet-clicker"
+          ],
+          "images": [
+            "https://static.playgama.com/p-img/pg/preview/6b3bbca4875447bdaf1b32dc62411744?width=448",
+            "https://static.playgama.com/p-img/pg/icon/f4b0b44649b24f7794d8d1363756de53?width=448"
+          ],
+          "videos": [],
+          "mobileReady": [
+            "For Android",
+            "For IOS",
+            "For Desktop"
+          ],
+          "gender": [
+            "Male",
+            "Female"
+          ],
+          "imageSrc": "https://static.playgama.com/p-img/pg/preview/6b3bbca4875447bdaf1b32dc62411744?width=448",
+          "imageSrcSquare": "https://static.playgama.com/p-img/pg/icon/f4b0b44649b24f7794d8d1363756de53?width=448",
+          "inGamePurchases": "Yes",
+          "screenOrientation": {
+            "horizontal": true,
+            "vertical": true
+          },
+          "supportedLanguages": [
+            "en-US",
+            "de-DE",
+            "es-ES",
+            "fr-FR",
+            "id-ID",
+            "pt-PT",
+            "ru-RU",
+            "tr-TR",
+            "vi-VN"
+          ],
+          "embed": "<iframe src='https://playgama.com/export/game/eon-planet-evolution?clid=p_98609dfc-b567-44f0-b6c3-9769024bd487' allow='fullscreen; accelerometer; camera; clipboard-read; clipboard-write; screen-wake-lock; speaker-selection; web-share; geolocation; gyroscope; microphone; xr-spatial-tracking; autoplay; encrypted-media; picture-in-picture; payment; publickey-credentials-get; publickey-credentials-create; storage-access; attribution-reporting; browsing-topics' frameborder='0' width='800' height='450'></iframe>"
+        }
+      ]
+    }
+  ]
+}
