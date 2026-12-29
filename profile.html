@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,follow">
+  <title>Player profile | PleyZ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/social.css">
+</head>
+<body class="social-page">
+  <main class="social-shell">
+    <header class="social-top">
+      <div>
+        <p class="social-eyebrow">PleyZ player profile</p>
+        <h1 class="social-title">Player profile</h1>
+      </div>
+      <a class="social-button" href="/">Back to games</a>
+    </header>
+    <section class="social-panel" id="profile-panel" aria-live="polite">
+      <p class="social-empty" id="profile-status">Loading player profile…</p>
+      <div class="profile-card" id="profile-identity" hidden>
+        <div class="social-avatar large" id="profile-avatar" aria-hidden="true">PZ</div>
+        <div>
+          <p class="social-eyebrow">Player</p>
+          <h1 id="profile-name">PleyZ player</h1>
+          <p class="social-subtitle" id="profile-joined"></p>
+          <div class="profile-actions" id="profile-actions"></div>
+        </div>
+      </div>
+      <div class="profile-stats" id="profile-stats" hidden>
+        <div class="profile-stat"><span>PleyZ Score</span><strong id="profile-score">0</strong></div>
+        <div class="profile-stat"><span>Games played</span><strong id="profile-games">0</strong></div>
+        <div class="profile-stat"><span>World rank</span><strong id="profile-rank">—</strong></div>
+      </div>
+    </section>
+    <p class="social-status" id="profile-feedback" role="status"></p>
+  </main>
+  <script type="module" src="/profile.js"></script>
+  <script src="/site-interactions.js" defer></script>
+  <script src="/notification-center.js" defer></script>
+  <script src="/site-shell.js" defer></script>
+</body>
+</html>

@@ -135,8 +135,14 @@ function makeReviewCard(data, reviewUid) {
   card.dataset.reviewUid = reviewUid;
   const meta = document.createElement('div');
   meta.className = 'pleyz-community-review-meta';
-  const alias = document.createElement('strong');
+  const alias = data.identityMode === 'account' && reviewUid
+    ? document.createElement('a')
+    : document.createElement('strong');
   alias.textContent = data.alias;
+  if (alias instanceof HTMLAnchorElement) {
+    alias.href = `/profile.html?uid=${encodeURIComponent(reviewUid)}&username=${encodeURIComponent(data.alias)}`;
+    alias.className = 'pleyz-community-profile-link';
+  }
   const rating = document.createElement('span');
   rating.className = 'pleyz-community-stars';
   rating.setAttribute('role', 'img');
@@ -417,18 +423,6 @@ function mountMarkup(root, actionBar, contentRoot, gameId) {
         </div>
       </div>
     </header>
-    <section class="pleyz-community-interest" aria-labelledby="pleyz-community-interest-heading">
-      <div>
-        <p class="pleyz-community-eyebrow">EXPERIMENTAL FEATURE</p>
-        <h3 id="pleyz-community-interest-heading">Would you use private chats with friends?</h3>
-        <p>Tell us whether private messages and play-together invites would be useful. Your answer helps us decide what to build next.</p>
-      </div>
-      <div class="pleyz-community-interest-actions" role="group" aria-label="Private chat interest">
-        <button class="pleyz-community-secondary" type="button" data-feature-vote="yes">Yes, I'd use it</button>
-        <button class="pleyz-community-secondary" type="button" data-feature-vote="no">Not for me</button>
-      </div>
-      <p class="pleyz-community-status" data-feature-vote-status role="status" aria-live="polite">One response per account or guest session; you can change your answer.</p>
-    </section>
     <details class="pleyz-community-rules" open>
       <summary>Chat rules &amp; safety</summary>
       <p>Keep it friendly. No harassment, hate, adult content, spam, or personal information. Selected profanity is filtered, but chat is not continuously monitored. Use Report or Block if needed.</p>
@@ -520,8 +514,15 @@ function renderChatMessages(snapshot, container, currentUid, gameId, services, s
     bubble.className = 'pleyz-community-message-bubble';
     const header = document.createElement('div');
     header.className = 'pleyz-community-message-meta';
-    const alias = document.createElement('strong');
+    const showAccountProfile = data.identityMode === 'account' && data.uid;
+    const alias = showAccountProfile
+      ? document.createElement('a')
+      : document.createElement('strong');
     alias.textContent = data.uid === currentUid ? 'You' : data.alias;
+    if (alias instanceof HTMLAnchorElement) {
+      alias.href = `/profile.html?uid=${encodeURIComponent(data.uid)}&username=${encodeURIComponent(data.alias)}`;
+      alias.className = 'pleyz-community-profile-link';
+    }
     const timestamp = document.createElement('time');
     const date = data.createdAt?.toDate?.();
     if (date) {
@@ -666,7 +667,6 @@ function initializeCommunity({ root, gameId, actionBar, elements }) {
   const loadMoreButton = root.querySelector('[data-load-more-reviews]');
   const replyPreview = root.querySelector('[data-reply-preview]');
   const replyPreviewText = root.querySelector('[data-reply-preview-text]');
-  const featureVoteStatus = root.querySelector('[data-feature-vote-status]');
   const identityDefault = identityFieldset.querySelector('[data-identity-default]');
   const identityStatus = identityFieldset.querySelector('[data-identity-status]');
   const identityRadios = [...identityFieldset.querySelectorAll('input[name="pleyz-community-identity"]')];
@@ -778,47 +778,6 @@ function initializeCommunity({ root, gameId, actionBar, elements }) {
       showError(reviewStatus, error, 'load player reviews');
     }
   };
-  const featureVoteButtons = [...root.querySelectorAll('[data-feature-vote]')];
-  const updateFeatureVote = vote => {
-    featureVoteButtons.forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.featureVote === vote));
-    });
-    setStatus(featureVoteStatus, vote
-      ? `Your current answer is “${vote === 'yes' ? 'Yes, I’d use it' : 'Not for me'}.” You can change it anytime.`
-      : 'One response per account or guest session; you can change your answer.');
-  };
-  const loadFeatureVote = async user => {
-    const activeServices = await getCurrentServices();
-    const { doc, getDoc } = activeServices.firestoreModule;
-    const voteRef = doc(activeServices.db, 'communityFeaturePolls', 'private-chat', 'votes', user.uid);
-    const snapshot = await getDoc(voteRef);
-    updateFeatureVote(snapshot.data()?.vote || '');
-  };
-  featureVoteButtons.forEach(button => {
-    button.addEventListener('click', async () => {
-      featureVoteButtons.forEach(voteButton => { voteButton.disabled = true; });
-      try {
-        const activeServices = await getCurrentServices();
-        const user = await ensureGuest(activeServices);
-        const { doc, runTransaction, serverTimestamp } = activeServices.firestoreModule;
-        const voteRef = doc(activeServices.db, 'communityFeaturePolls', 'private-chat', 'votes', user.uid);
-        const vote = button.dataset.featureVote;
-        await runTransaction(activeServices.db, async transaction => {
-          const previous = await transaction.get(voteRef);
-          transaction.set(voteRef, {
-            vote,
-            createdAt: previous.data()?.createdAt || serverTimestamp(),
-            updatedAt: serverTimestamp()
-          });
-        });
-        updateFeatureVote(vote);
-      } catch (error) {
-        showError(featureVoteStatus, error, 'save your feature feedback');
-      } finally {
-        featureVoteButtons.forEach(voteButton => { voteButton.disabled = false; });
-      }
-    });
-  });
   const openRules = () => new Promise(resolve => {
     const dialog = createRulesDialog(root);
     dialog.querySelector('[data-rules-accept]').addEventListener('click', () => {
@@ -872,11 +831,6 @@ function initializeCommunity({ root, gameId, actionBar, elements }) {
         if (!chatOpen || generation !== chatGeneration) return;
         activeUser = user;
         await syncIdentityControls(user);
-        try {
-          await loadFeatureVote(user);
-        } catch (error) {
-          showError(featureVoteStatus, error, 'load your feature feedback');
-        }
         if (!chatOpen || generation !== chatGeneration) return;
         firstChatSnapshot = true;
         const { collection, limit, onSnapshot, orderBy, query } = activeServices.firestoreModule;

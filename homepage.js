@@ -1218,9 +1218,15 @@ function openAccountPage() {
 function setAuthMode(mode) {
   authMode = mode;
   const isLogin = mode === 'login';
+  const visibilitySelect = document.getElementById('auth-profile-visibility');
   document.getElementById('login-tab').classList.toggle('active', isLogin);
   document.getElementById('signup-tab').classList.toggle('active', !isLogin);
   document.getElementById('signup-confirm-group').style.display = isLogin ? 'none' : 'block';
+  document.getElementById('signup-privacy-group').style.display = isLogin ? 'none' : 'grid';
+  document.getElementById('private-friend-requests-option').hidden = visibilitySelect.value !== 'private';
+  visibilitySelect.onchange = () => {
+    document.getElementById('private-friend-requests-option').hidden = visibilitySelect.value !== 'private';
+  };
   document.getElementById('auth-submit-button').innerHTML = isLogin
     ? '<i class="fas fa-sign-in-alt"></i> Sign In'
     : '<i class="fas fa-user-plus"></i> Sign Up';
@@ -1312,7 +1318,12 @@ async function handleSignup() {
     return;
   }
   try {
-    await window.firebaseSignup(email, password, username, rememberMe);
+    const profileVisibility = document.getElementById('auth-profile-visibility').value;
+    const allowFriendRequests = profileVisibility === 'public'
+      || document.getElementById('auth-private-friend-requests').checked;
+    await window.firebaseSignup(
+      email, password, username, rememberMe, profileVisibility, allowFriendRequests
+    );
     setCurrentUser(username);
     updateAuthUI();
     closeLoginModal();

@@ -51,6 +51,10 @@
     .account-note { margin-top: 1rem; color: var(--muted); font-size: .9rem; line-height: 1.45; }
     .text-link { color: var(--cyan); text-underline-offset: 3px; }
     .status { margin-top: 1rem; color: var(--muted); }
+    .profile-settings { display: grid; gap: .75rem; max-width: 460px; margin-top: 1.25rem; }
+    .profile-settings label { display: grid; gap: .35rem; color: var(--muted); }
+    .profile-settings select, .profile-settings button { min-height: 42px; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: #11121d; color: var(--text); font: inherit; }
+    .profile-settings button { border-color: rgba(66,217,255,.42); background: linear-gradient(125deg, rgba(48,131,198,.7), rgba(103,70,173,.76)); font-weight: 700; cursor: pointer; }
     .site-footer { padding: 1.3rem 0 2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
     .site-footer a { margin-right: 1rem; text-decoration: none; }
     [hidden] { display: none !important; }
@@ -58,7 +62,7 @@
       .shell { width: calc(100% - 28px); }
       .site-header { min-height: 64px; }
       .header-links { gap: .75rem; font-size: .9rem; }
-      .header-links a:nth-child(2) { display: none; }
+      .header-links a:nth-child(3) { display: none; }
       .account-layout { grid-template-columns: 1fr; gap: 2.3rem; }
       .metric { min-height: 110px; }
     }
@@ -71,6 +75,7 @@
       <a class="brand" href="/">Pley<span>Z</span></a>
       <nav class="header-links" aria-label="Account navigation">
         <a href="/">Home</a>
+        <a href="/messages.html">Messages</a>
         <a href="/#leaderboard">Leaderboard</a>
       </nav>
     </header>
@@ -92,6 +97,24 @@
           </div>
           <p class="account-note" id="account-verification"></p>
           <p class="account-note" id="account-sync-status" role="status"></p>
+          <div class="profile-settings">
+            <h2>Community profile</h2>
+            <label for="profile-visibility">Profile visibility
+              <select id="profile-visibility">
+                <option value="private">Private — hide my username on my profile</option>
+                <option value="public">Public — show my username on my profile</option>
+              </select>
+            </label>
+            <label id="private-requests-setting" for="allow-private-requests">
+              <span>Friend requests</span>
+              <select id="allow-private-requests">
+                <option value="no">Don't allow requests while private</option>
+                <option value="yes">Allow requests while private</option>
+              </select>
+            </label>
+            <button id="save-profile-settings" type="button">Save profile settings</button>
+            <p class="account-note" id="profile-settings-status" role="status"></p>
+          </div>
           <button class="logout-button" id="account-auth-action" type="button" hidden>Sign out</button>
         </section>
         <section class="account-section" aria-labelledby="progress-heading">
@@ -119,6 +142,8 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js';
     import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js';
+    import { getFirestore, doc, getDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
+    import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-functions.js';
 
     const app = initializeApp({
       apiKey: 'AIzaSyAZeHHIF2uOS-K5s6kZEffx-itN6xyxFk8',
@@ -130,9 +155,51 @@
       measurementId: 'G-HT57V3EZPP'
     });
     const auth = getAuth(app);
+    const db = getFirestore(app);
     const number = value => Number(value || 0).toLocaleString();
     const status = document.getElementById('account-status');
     const button = document.getElementById('account-auth-action');
+    const visibilitySelect = document.getElementById('profile-visibility');
+    const requestSelect = document.getElementById('allow-private-requests');
+    const requestSetting = document.getElementById('private-requests-setting');
+    const settingsStatus = document.getElementById('profile-settings-status');
+    let activeUser;
+
+    visibilitySelect.addEventListener('change', () => {
+      requestSetting.hidden = visibilitySelect.value !== 'private';
+    });
+
+    document.getElementById('save-profile-settings').addEventListener('click', async event => {
+      const saveButton = event.currentTarget;
+      if (!activeUser) return;
+      saveButton.disabled = true;
+      settingsStatus.textContent = 'Saving your profile settings…';
+      try {
+        const userRef = doc(db, 'users', activeUser.uid);
+        const userSnapshot = await getDoc(userRef);
+        if (!userSnapshot.exists()) throw new Error('Your PleyZ profile could not be found.');
+        const username = userSnapshot.data().username;
+        const usernameKey = String(username).trim().toLocaleLowerCase('en-US');
+        const lookupRef = doc(db, 'communityUsernameLookup', usernameKey);
+        const lookupSnapshot = await getDoc(lookupRef);
+        if (!lookupSnapshot.exists() || lookupSnapshot.data().uid !== activeUser.uid) {
+          throw new Error('Your username is not available for friend lookup yet. Please contact support.');
+        }
+        const profileVisibility = visibilitySelect.value;
+        const allowFriendRequests = profileVisibility === 'public'
+          || requestSelect.value === 'yes';
+        const batch = writeBatch(db);
+        batch.update(userRef, { profileVisibility, allowFriendRequests });
+        batch.update(lookupRef, { allowFriendRequests, updatedAt: serverTimestamp() });
+        await batch.commit();
+        settingsStatus.textContent = 'Profile settings saved.';
+      } catch (error) {
+        console.error('Could not save community profile settings:', error);
+        settingsStatus.textContent = error.message || 'Profile settings could not be saved.';
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
 
     button.addEventListener('click', async () => {
       button.disabled = true;
@@ -151,6 +218,7 @@
 
     onAuthStateChanged(auth, async user => {
       if (!user) {
+        activeUser = undefined;
         document.getElementById('account-content').hidden = true;
         button.hidden = true;
         document.getElementById('account-signed-out').hidden = false;
@@ -158,6 +226,7 @@
         status.hidden = false;
         return;
       }
+      activeUser = user;
       document.getElementById('account-signed-out').hidden = true;
       status.hidden = true;
       document.getElementById('account-content').hidden = false;
@@ -170,17 +239,27 @@
       document.getElementById('account-score').textContent = number(localStorage.getItem(`nikunj_pleyz_${username}`));
       document.getElementById('account-games').textContent = number(localStorage.getItem(`nikunj_games_${username}`));
       try {
-        const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js');
-        const db = getFirestore(app);
-        const snapshot = await getDoc(doc(db, 'users', user.uid));
+        let snapshot = await getDoc(doc(db, 'users', user.uid));
+        const profileData = snapshot.data() || {};
+        const ensurePlayerProfile = httpsCallable(
+          getFunctions(app, 'asia-southeast1'), 'ensurePlayerProfile'
+        );
+        await ensurePlayerProfile({
+          username,
+          profileVisibility: profileData.profileVisibility || 'private',
+          allowFriendRequests: profileData.allowFriendRequests === true
+        });
+        snapshot = await getDoc(doc(db, 'users', user.uid));
         if (snapshot.exists()) {
           const data = snapshot.data();
+          visibilitySelect.value = data.profileVisibility || 'private';
+          requestSelect.value = data.allowFriendRequests === true ? 'yes' : 'no';
+          requestSetting.hidden = visibilitySelect.value !== 'private';
           document.getElementById('account-score').textContent = number(Math.max(0, Number(data.pleyzScore) || 0, Number(data.score) || 0, Number(data.points) || 0));
           document.getElementById('account-games').textContent = number(Math.max(0, Number(data.gamesPlayed) || 0, Number(data.games) || 0));
           document.getElementById('account-sync-status').textContent = 'Cloud profile synced.';
         }
         try {
-          const { getFunctions, httpsCallable } = await import('https://www.gstatic.com/firebasejs/12.17.1/firebase-functions.js');
           const getLeaderboard = httpsCallable(getFunctions(app, 'asia-southeast1'), 'fetchPleyzLeaderboard');
           const ranking = await getLeaderboard({});
           const rank = Number(ranking.data?.currentUserRank);

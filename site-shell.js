@@ -76,6 +76,7 @@
       <nav class="pleyz-primary-navigation" aria-label="Primary">
         <a href="/">Home</a>
         <a href="/#games">Games</a>
+        <a href="/messages.html">Messages</a>
         <a href="/faq.html">FAQ</a>
         <a href="/pleyz-guide.html">How PleyZ works</a>
       </nav>

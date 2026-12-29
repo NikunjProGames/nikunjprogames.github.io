@@ -9,7 +9,8 @@ service cloud.firestore {
     function validScoreData(data) {
       return data.keys().hasOnly([
         'email', 'username', 'createdAt', 'pleyzScore', 'gamesPlayed', 'lastPlayed',
-        'moodSurveyRewardAt', 'moodSurveyActiveSessionId'
+        'moodSurveyRewardAt', 'moodSurveyActiveSessionId', 'usernameKey',
+        'profileVisibility', 'allowFriendRequests'
       ])
         && data.keys().hasAll(['email', 'username', 'createdAt', 'pleyzScore', 'gamesPlayed'])
         && data.email is string && data.email.size() <= 254
@@ -21,7 +22,141 @@ service cloud.firestore {
         && (!('moodSurveyRewardAt' in data) || data.moodSurveyRewardAt is timestamp)
         && (!('moodSurveyActiveSessionId' in data)
           || (data.moodSurveyActiveSessionId is string
-            && data.moodSurveyActiveSessionId.matches('^[a-f0-9]{32}$')));
+            && data.moodSurveyActiveSessionId.matches('^[a-f0-9]{32}$')))
+        && (!('usernameKey' in data)
+          || (data.usernameKey is string && data.usernameKey.size() > 0
+            && data.usernameKey.size() <= 40
+            && data.usernameKey.matches('^[a-z0-9][a-z0-9 _.-]{0,39}$')))
+        && (!('profileVisibility' in data) || data.profileVisibility in ['public', 'private'])
+        && (!('allowFriendRequests' in data) || data.allowFriendRequests is bool);
+    }
+
+    function validCommunitySettingsUpdate(uid) {
+      let usernamePath = /databases/$(database)/documents/communityUsernameLookup/$(request.resource.data.usernameKey);
+      return request.resource.data.usernameKey is string
+        && request.resource.data.profileVisibility in ['public', 'private']
+        && request.resource.data.allowFriendRequests is bool
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['profileVisibility', 'allowFriendRequests'])
+        && existsAfter(usernamePath)
+        && getAfter(usernamePath).data.uid == uid
+        && getAfter(usernamePath).data.allowFriendRequests == request.resource.data.allowFriendRequests;
+    }
+
+    function areCommunityFriends(uid, friendUid) {
+      return exists(/databases/$(database)/documents/communityFriends/$(uid)/items/$(friendUid))
+        && exists(/databases/$(database)/documents/communityFriends/$(friendUid)/items/$(uid));
+    }
+
+    function isCommunityBlocked(uid, otherUid) {
+      return exists(/databases/$(database)/documents/communityBlocks/$(uid)/items/$(otherUid));
+    }
+
+    function hasAcceptedFriendRequest(recipientUid, senderUid) {
+      let requestPath = /databases/$(database)/documents/communityFriendRequests/$(recipientUid)/items/$(senderUid);
+      return existsAfter(requestPath)
+        && getAfter(requestPath).data.senderUid == senderUid
+        && getAfter(requestPath).data.recipientUid == recipientUid
+        && getAfter(requestPath).data.status == 'accepted';
+    }
+
+    function validFriendRequest(data, recipientUid, senderUid) {
+      let recipientProfilePath = /databases/$(database)/documents/users/$(recipientUid);
+      let senderProfilePath = /databases/$(database)/documents/users/$(senderUid);
+      return request.auth != null
+        && request.auth.uid == senderUid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && senderUid != recipientUid
+        && data.keys().hasOnly([
+          'senderUid', 'senderUsername', 'recipientUid', 'requestId',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'senderUid', 'senderUsername', 'recipientUid', 'requestId',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.senderUid == senderUid
+        && data.recipientUid == recipientUid
+        && data.requestId == senderUid
+        && validCommunityAlias(data.senderUsername)
+        && exists(senderProfilePath)
+        && get(senderProfilePath).data.username == data.senderUsername
+        && exists(recipientProfilePath)
+        && get(recipientProfilePath).data.allowFriendRequests == true
+        && data.status == 'pending'
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function validFriendRequestNotification(data, recipientUid, notificationId) {
+      let requestPath = /databases/$(database)/documents/communityFriendRequests/$(recipientUid)/items/$(data.actorUid);
+      return data.gameId == 'social'
+        && data.gamePath == '/messages.html?tab=requests'
+        && data.messageId == notificationId
+        && data.reviewUid == ''
+        && existsAfter(requestPath)
+        && getAfter(requestPath).data.status == 'pending'
+        && getAfter(requestPath).data.senderUid == data.actorUid;
+    }
+
+    function validFriendship(data, uid, friendUid) {
+      return request.auth != null
+        && (request.auth.uid == uid || request.auth.uid == friendUid)
+        && data.keys().hasOnly(['friendUid', 'friendUsername', 'requestId', 'createdAt'])
+        && data.keys().hasAll(['friendUid', 'friendUsername', 'requestId', 'createdAt'])
+        && data.friendUid == friendUid
+        && data.requestId is string
+        && data.requestId.size() > 0 && data.requestId.size() <= 128
+        && data.requestId == (request.auth.uid == uid ? friendUid : uid)
+        && validCommunityAlias(data.friendUsername)
+        && data.createdAt == request.time
+        && (
+          request.auth.uid == uid
+            && hasAcceptedFriendRequest(uid, friendUid)
+          || request.auth.uid == friendUid
+            && hasAcceptedFriendRequest(friendUid, uid)
+        );
+    }
+
+    function validPrivateConversation(data, conversationId) {
+      return request.auth != null
+        && data.keys().hasOnly(['participants', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['participants', 'createdAt', 'updatedAt'])
+        && data.participants is list
+        && data.participants.size() == 2
+        && data.participants[0] is string
+        && data.participants[1] is string
+        && data.participants[0] < data.participants[1]
+        && conversationId == data.participants[0] + '_' + data.participants[1]
+        && request.auth.uid in data.participants
+        && areCommunityFriends(data.participants[0], data.participants[1])
+        && !isCommunityBlocked(data.participants[0], data.participants[1])
+        && !isCommunityBlocked(data.participants[1], data.participants[0])
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function canReadPrivateConversation(data) {
+      return request.auth != null
+        && request.auth.uid in data.participants
+        && data.participants.size() == 2
+        && areCommunityFriends(data.participants[0], data.participants[1])
+        && !isCommunityBlocked(data.participants[0], data.participants[1])
+        && !isCommunityBlocked(data.participants[1], data.participants[0]);
+    }
+
+    function validPrivateMessage(data, conversationId, messageId) {
+      let conversationPath = /databases/$(database)/documents/privateConversations/$(conversationId);
+      return exists(conversationPath)
+        && canReadPrivateConversation(get(conversationPath).data)
+        && data.keys().hasOnly(['senderUid', 'text', 'gameId', 'createdAt'])
+        && data.keys().hasAll(['senderUid', 'text', 'gameId', 'createdAt'])
+        && data.senderUid == request.auth.uid
+        && validCommunityText(data.text, 1000)
+        && data.text.size() > 0
+        && (data.gameId == '' || data.gameId.matches('^[0-9]{1,6}$'))
+        && data.createdAt == request.time
+        && messageId.size() <= 128;
     }
 
     match /notificationAnnouncements/{gameId} {
@@ -216,9 +351,92 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['pleyzScore', 'gamesPlayed', 'lastPlayed']))
           || validSurveyScoreUpdate(uid)
+          || validCommunitySettingsUpdate(uid)
         )
         && matchingLeaderboard(uid);
       allow delete: if false;
+    }
+
+    match /communityProfiles/{uid} {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    match /communityUsernameLookup/{usernameKey} {
+      allow get: if request.auth != null;
+      allow list, create, delete: if false;
+      allow update: if owns(resource.data.uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.keys().hasOnly(['uid', 'allowFriendRequests', 'updatedAt'])
+        && request.resource.data.allowFriendRequests
+          == getAfter(/databases/$(database)/documents/users/$(resource.data.uid)).data.allowFriendRequests
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /communityFriendRequests/{recipientUid}/items/{senderUid} {
+      allow get: if request.auth != null
+        && (owns(recipientUid) || request.auth.uid == senderUid);
+      allow list: if owns(recipientUid)
+        && request.query.limit != null && request.query.limit <= 50;
+      allow create: if validFriendRequest(request.resource.data, recipientUid, senderUid)
+        && !exists(/databases/$(database)/documents/communityFriends/$(recipientUid)/items/$(senderUid))
+        && existsAfter(/databases/$(database)/documents/communityNotifications/$(recipientUid)/items/$(senderUid))
+        && getAfter(/databases/$(database)/documents/communityNotifications/$(recipientUid)/items/$(senderUid)).data.type
+          == 'friend-request';
+      allow update: if owns(recipientUid)
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/communityFriends/$(recipientUid)/items/$(senderUid))
+        && existsAfter(/databases/$(database)/documents/communityFriends/$(senderUid)/items/$(recipientUid));
+      allow delete: if owns(recipientUid) && resource.data.status == 'pending';
+    }
+
+    match /communityFriends/{uid}/items/{friendUid} {
+      allow get: if owns(uid);
+      allow list: if owns(uid)
+        && request.query.limit != null && request.query.limit <= 100;
+      allow create: if validFriendship(request.resource.data, uid, friendUid);
+      allow update: if false;
+      allow delete: if request.auth != null
+        && (request.auth.uid == uid || request.auth.uid == friendUid)
+        && !existsAfter(/databases/$(database)/documents/communityFriends/$(uid)/items/$(friendUid))
+        && !existsAfter(/databases/$(database)/documents/communityFriends/$(friendUid)/items/$(uid));
+    }
+
+    match /communityBlocks/{uid}/items/{blockedUid} {
+      allow get: if owns(uid);
+      allow list: if owns(uid) && request.query.limit != null && request.query.limit <= 100;
+      allow create: if owns(uid)
+        && uid != blockedUid
+        && request.resource.data.keys().hasOnly(['blockedUid', 'createdAt'])
+        && request.resource.data.keys().hasAll(['blockedUid', 'createdAt'])
+        && request.resource.data.blockedUid == blockedUid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if owns(uid) && resource.data.blockedUid == blockedUid;
+    }
+
+    match /privateConversations/{conversationId} {
+      allow get: if canReadPrivateConversation(resource.data);
+      allow list: if canReadPrivateConversation(resource.data)
+        && request.query.limit != null && request.query.limit <= 30;
+      allow create: if validPrivateConversation(request.resource.data, conversationId);
+      allow update, delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if canReadPrivateConversation(
+          get(/databases/$(database)/documents/privateConversations/$(conversationId)).data
+        );
+        allow list: if canReadPrivateConversation(
+            get(/databases/$(database)/documents/privateConversations/$(conversationId)).data
+          )
+          && request.query.limit != null && request.query.limit <= 100;
+        allow create: if request.auth != null
+          && validPrivateMessage(request.resource.data, conversationId, messageId);
+        allow update, delete: if false;
+      }
     }
 
     match /moodSurveyClientSessions/{uid} {
@@ -527,15 +745,9 @@ service cloud.firestore {
             && validReviewLikeNotification(data, recipientUid, notificationId)
           || data.type == 'chat-reply'
             && validChatReplyNotification(data, recipientUid)
+          || data.type == 'friend-request'
+            && validFriendRequestNotification(data, recipientUid, notificationId)
         );
-    }
-
-    function validCommunityFeatureVote(data) {
-      return data.keys().hasOnly(['vote', 'createdAt', 'updatedAt'])
-        && data.keys().hasAll(['vote', 'createdAt', 'updatedAt'])
-        && data.vote in ['yes', 'no']
-        && data.createdAt is timestamp
-        && data.updatedAt == request.time;
     }
 
     function validCommunityRateData(data) {
@@ -736,20 +948,13 @@ service cloud.firestore {
       allow update: if owns(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
         && request.resource.data.readAt == request.time;
-      allow delete: if false;
-    }
-
-    match /communityFeaturePolls/private-chat/votes/{uid} {
-      allow get: if owns(uid);
-      allow list: if false;
-      allow create: if owns(uid)
-        && validCommunityFeatureVote(request.resource.data)
-        && request.resource.data.createdAt == request.time;
-      allow update: if owns(uid)
-        && validCommunityFeatureVote(request.resource.data)
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vote', 'updatedAt']);
-      allow delete: if false;
+      allow delete: if owns(uid)
+        && resource.data.type == 'friend-request'
+        && (
+          !existsAfter(/databases/$(database)/documents/communityFriendRequests/$(uid)/items/$(resource.data.actorUid))
+          || getAfter(/databases/$(database)/documents/communityFriendRequests/$(uid)/items/$(resource.data.actorUid)).data.status
+            == 'accepted'
+        );
     }
 
     match /communityRateLimits/{uid} {

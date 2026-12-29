@@ -188,6 +188,8 @@
 .pleyz-community-identity input { accent-color: #62e2ff; }
 .pleyz-community-identity-default { padding-top: 6px; border-top: 1px solid var(--community-border); }
 .pleyz-community-identity [data-identity-status] { color: var(--community-muted); font-size: .86rem; }
+.pleyz-community-profile-link { color: var(--community-cyan); text-decoration: none; text-underline-offset: 3px; }
+.pleyz-community-profile-link:hover, .pleyz-community-profile-link:focus-visible { text-decoration: underline; }
 .pleyz-community-review-like { min-height: 32px !important; margin-top: 9px; padding: 5px 10px !important; border: 1px solid rgba(98,226,255,.25); border-radius: 8px; background: rgba(98,226,255,.06); color: var(--community-cyan) !important; cursor: pointer; }
 .pleyz-community-review-like[aria-pressed="true"] { border-color: rgba(181,138,255,.55); background: rgba(181,138,255,.12); color: #d7bcff !important; }
 .pleyz-community-review-like:disabled { cursor: not-allowed; opacity: .6; }
@@ -230,23 +232,6 @@
 .pleyz-community-review-list .pleyz-community-review { padding: 12px 14px; }
 .pleyz-community-card > [data-read-reviews],
 .pleyz-community-card > [data-load-more-reviews] { margin-top: 12px; }
-
-.pleyz-community-interest {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px 20px;
-  margin: 0 0 16px;
-  padding: 14px;
-  border: 1px solid rgba(181,138,255,.22);
-  border-radius: 13px;
-  background: linear-gradient(120deg, rgba(101,65,161,.12), rgba(29,111,145,.08));
-}
-.pleyz-community-interest h3 { margin: 0; color: var(--community-text); font: 700 .95rem Orbitron, sans-serif; }
-.pleyz-community-interest > div > p:last-child { margin-top: 6px; color: var(--community-muted); font-size: .9rem; }
-.pleyz-community-interest-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.pleyz-community-interest-actions button[aria-pressed="true"] { border-color: var(--community-cyan); background: rgba(98,226,255,.14); box-shadow: 0 0 14px rgba(98,226,255,.12); }
-.pleyz-community-interest > .pleyz-community-status { grid-column: 1 / -1; margin: 0 !important; }
 
 .pleyz-community-chat[hidden] { display: none !important; }
 .pleyz-community-chat { scroll-margin-block: 18px; }
@@ -373,8 +358,6 @@
   .pleyz-community-card { padding: 15px; border-radius: 15px; }
   .pleyz-community-card-heading { align-items: flex-start; }
   .pleyz-community-card-heading > .pleyz-community-secondary { min-height: 36px; padding: 6px 9px; }
-  .pleyz-community-interest { grid-template-columns: 1fr; }
-  .pleyz-community-interest-actions button { flex: 1 1 auto; }
   .pleyz-community-conversation { min-height: 190px; max-height: 44vh; padding: 11px; }
   .pleyz-community-message { max-width: 92%; }
 }

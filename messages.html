@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,follow">
+  <title>Messages | PleyZ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/social.css">
+</head>
+<body class="social-page">
+  <main class="social-shell">
+    <header class="social-top">
+      <div>
+        <p class="social-eyebrow">PleyZ social</p>
+        <h1 class="social-title">Messages</h1>
+        <p class="social-subtitle">Friend requests, game talk, and plans to play.</p>
+      </div>
+      <a class="social-button" href="/">Back to games</a>
+    </header>
+    <section class="social-panel messages-layout" aria-label="PleyZ messages">
+      <aside class="messages-sidebar" id="messages-sidebar">
+        <div class="messages-sidebar-head">
+          <label for="friend-username">Add a friend by username</label>
+          <form id="friend-search-form" class="message-compose-row">
+            <input id="friend-username" maxlength="40" autocomplete="off" placeholder="Exact PleyZ username" required>
+            <button type="submit">Find</button>
+          </form>
+          <p class="social-status" id="friend-search-status" role="status"></p>
+          <nav class="messages-tabs" role="tablist" aria-label="Messages">
+            <button type="button" role="tab" data-list-tab="chats" aria-selected="true">Friends</button>
+            <button type="button" role="tab" data-list-tab="requests" aria-selected="false">Requests</button>
+          </nav>
+        </div>
+        <div class="messages-list" id="messages-list" aria-live="polite">
+          <p class="social-empty">Loading your PleyZ connections…</p>
+        </div>
+      </aside>
+      <section class="message-main" id="message-main" data-hidden="false" aria-label="Private conversation">
+        <header class="message-active-head" id="message-active-head">
+          <div class="social-avatar" aria-hidden="true">PZ</div>
+          <div><strong>Choose a friend</strong><small>Private text chats are only available between accepted friends.</small></div>
+        </header>
+        <div class="message-thread" id="message-thread" aria-live="polite">
+          <p class="social-empty">Accept a friend request or select a friend to start chatting.</p>
+        </div>
+        <form class="message-composer" id="message-form">
+          <div class="game-mention-list" id="game-mention-list" hidden></div>
+          <div class="game-share-preview" id="game-share-preview" hidden></div>
+          <div class="message-compose-row">
+            <textarea id="message-text" maxlength="1000" rows="2" placeholder="Select a friend to message…" disabled></textarea>
+            <button id="message-send" type="submit" disabled>Send</button>
+          </div>
+          <p class="social-status" id="message-status" role="status"></p>
+        </form>
+      </section>
+    </section>
+    <p class="social-status" id="messages-status" role="status">Connecting to your PleyZ account…</p>
+  </main>
+  <dialog class="social-tour" id="messages-tour" aria-labelledby="messages-tour-title">
+    <p class="social-eyebrow">Your PleyZ people</p>
+    <h2 id="messages-tour-title">Friends first, then chat</h2>
+    <p>Find someone by their exact PleyZ username and send a friend request. Private accounts can turn requests off. Only accepted friends can message you.</p>
+    <p>Type <strong>@</strong> in a message to choose a PleyZ game card. The card links to that game; it does not create a party or join a game session.</p>
+    <button id="messages-tour-close" type="button">Got it</button>
+  </dialog>
+  <script src="/homepage-games.js"></script>
+  <script type="module" src="/messages.js"></script>
+  <script src="/site-interactions.js" defer></script>
+  <script src="/notification-center.js" defer></script>
+  <script src="/site-shell.js" defer></script>
+</body>
+</html>

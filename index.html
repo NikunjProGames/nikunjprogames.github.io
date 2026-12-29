@@ -1706,6 +1706,7 @@
       <i class="fas fa-user"></i> Sign In
     </button>
     <a class="btn btn-outline developer-nav-link" href="/developers.html"><span class="developer-nav-full">For Developers</span><span class="developer-nav-short">Dev</span></a>
+    <a class="btn btn-outline" href="/messages.html" data-hint="See friend requests and message accepted friends.">Chats</a>
     <button id="profile-avatar-button" type="button" onclick="openAccountPage()" aria-label="Open my account" title="Open my account"></button>
     <div id="notification-center-slot"></div>
   </div>
@@ -1718,6 +1719,7 @@
   <button type="button" class="mobile-nav-item" onclick="mobileNavSearch(this)">
     <i class="fas fa-search"></i><span>Search</span>
   </button>
+  <a class="mobile-nav-item" href="/messages.html" data-hint="Find friends and open private chats."><i class="fas fa-comments" aria-hidden="true"></i><span>Chats</span></a>
   <a class="mobile-nav-item" href="/liked-games.html"><i class="fas fa-heart" aria-hidden="true"></i><span>Liked Games</span></a>
   <button type="button" class="mobile-nav-item install-nav-item" id="mobile-install-button" hidden>
     <i class="fas fa-download" aria-hidden="true"></i><span>Install</span>
@@ -1956,6 +1958,7 @@
         <li><a href="#games">Games</a></li>
         <li><a href="#leaderboard">Leaderboard</a></li>
         <li><a id="liked-games-footer-link" class="pleyz-retro-button" href="/liked-games.html">Liked Games</a></li>
+        <li><a href="/messages.html">Chats</a></li>
         <li><button class="footer-auth-button" id="footer-auth-button" type="button" onclick="openLoginModal()">Login</button></li>
         <li><a href="about-us.html">About</a></li>
         <li><a href="/faq.html">FAQ</a></li>
@@ -2034,6 +2037,17 @@
     <div class="form-group" id="signup-confirm-group" style="display:none;">
       <label for="auth-confirm-password">Confirm Password</label>
       <input type="password" id="auth-confirm-password" placeholder="Confirm your password" autocomplete="new-password" />
+    </div>
+    <div class="form-group" id="signup-privacy-group" style="display:none;">
+      <label for="auth-profile-visibility">Profile visibility</label>
+      <select id="auth-profile-visibility">
+        <option value="private" selected>Private — hide my username on my profile</option>
+        <option value="public">Public — show my username on my profile</option>
+      </select>
+      <label id="private-friend-requests-option" class="auth-remember-label" for="auth-private-friend-requests">
+        <input type="checkbox" id="auth-private-friend-requests" />
+        Allow friend requests while my profile is private
+      </label>
     </div>
     <div class="form-group">
       <label class="auth-remember-label" for="auth-remember-me">
@@ -2131,16 +2145,30 @@
       }
       return cred.user;
     };
-    window.firebaseSignup = async (email, password, usernameOverride = null, rememberMe = true) => {
+    window.firebaseSignup = async (
+      email, password, usernameOverride = null, rememberMe = true,
+      profileVisibility = 'private', allowFriendRequests = false
+    ) => {
       await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
-      const cred = await createUserWithEmailAndPassword(auth, email, password);
-      const safeUsername = (usernameOverride || cred.user.displayName || (email.split('@')[0] || 'Player')).trim();
-      // create user document in Firestore when created
-      if (window.firebaseEnsureUserDoc) {
-        try { await window.firebaseEnsureUserDoc(cred.user, safeUsername); }
-        catch (error) { console.warn('PleyZ profile sync failed:', error); }
+      window.pendingSignupProfile = { profileVisibility, allowFriendRequests };
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        const safeUsername = (usernameOverride || cred.user.displayName || (email.split('@')[0] || 'Player')).trim();
+        if (window.firebaseEnsureUserDoc) {
+          try {
+            await window.firebaseEnsureUserDoc(
+              cred.user, safeUsername, profileVisibility, allowFriendRequests
+            );
+            window.pendingSignupProfile = null;
+          } catch (error) {
+            console.warn('PleyZ profile sync failed:', error);
+          }
+        }
+        return cred.user;
+      } catch (error) {
+        window.pendingSignupProfile = null;
+        throw error;
       }
-      return cred.user;
     };
     window.firebaseLogout = async () => await signOut(auth);
 
@@ -2173,10 +2201,16 @@
     const functions = getFunctions(app, 'asia-southeast1');
     const ensurePlayerProfile = httpsCallable(functions, 'ensurePlayerProfile');
     const fetchPleyzLeaderboard = httpsCallable(functions, 'fetchPleyzLeaderboard');
-    window.firebaseEnsureUserDoc = async (user, usernameOverride = null) => {
+    window.firebaseEnsureUserDoc = async (
+      user, usernameOverride = null, profileVisibility, allowFriendRequests
+    ) => {
       if (!user) return;
       const username = String(usernameOverride || user.displayName || user.email?.split('@')[0] || 'Player').trim();
-      return ensurePlayerProfile({ username });
+      return ensurePlayerProfile({
+        username,
+        ...(profileVisibility ? { profileVisibility } : {}),
+        ...(typeof allowFriendRequests === 'boolean' ? { allowFriendRequests } : {})
+      });
     };
 
 window.firebaseFetchLeaderboard = async () => {
@@ -2360,8 +2394,17 @@ window.firebaseFetchLeaderboard = async () => {
       }
       if (profileSyncUid === user.uid) return;
       profileSyncUid = user.uid;
-      window.firebaseEnsureUserDoc(user, getCurrentUser())
-        .then(() => window.firebaseFetchLeaderboard())
+      const signupProfile = window.pendingSignupProfile || {};
+      window.firebaseEnsureUserDoc(
+        user,
+        getCurrentUser(),
+        signupProfile.profileVisibility,
+        signupProfile.allowFriendRequests
+      )
+        .then(() => {
+          window.pendingSignupProfile = null;
+          return window.firebaseFetchLeaderboard();
+        })
         .catch(error => {
           profileSyncUid = null;
           console.warn('PleyZ profile initialization failed:', error);

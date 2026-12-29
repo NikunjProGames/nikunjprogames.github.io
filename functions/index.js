@@ -5,7 +5,7 @@ const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, Timestamp, FieldValue, FieldPath } = require("firebase-admin/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { onDocumentCreated, onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { HttpsError, onCall, onRequest } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { defineSecret } = require("firebase-functions/params");
@@ -48,23 +48,40 @@ function cleanUsername(value, auth) {
   return username || "Player";
 }
 
-async function ensureProfile(uid, email, username) {
+function usernameKey(username) {
+  return String(username).trim().toLocaleLowerCase("en-US");
+}
+
+async function ensureProfile(uid, email, username, requestedVisibility, requestedAllowFriendRequests) {
   const userRef = db.collection("users").doc(uid);
   const leaderboardRef = db.collection("leaderboard").doc(uid);
+  const communityProfileRef = db.collection("communityProfiles").doc(uid);
+  const usernameRef = db.collection("communityUsernameLookup").doc(usernameKey(username));
 
-  await db.runTransaction(async transaction => {
-    const [userSnapshot] = await Promise.all([
+  return db.runTransaction(async transaction => {
+    const [userSnapshot, , usernameSnapshot] = await Promise.all([
       transaction.get(userRef),
-      transaction.get(leaderboardRef)
+      transaction.get(leaderboardRef),
+      transaction.get(usernameRef)
     ]);
     const profile = userSnapshot.data() || {};
     const now = Timestamp.now();
+    const profileVisibility = profile.profileVisibility
+      || (requestedVisibility === "public" ? "public" : "private");
+    const allowFriendRequests = typeof profile.allowFriendRequests === "boolean"
+      ? profile.allowFriendRequests
+      : (typeof requestedAllowFriendRequests === "boolean"
+        ? requestedAllowFriendRequests
+        : profileVisibility === "public");
     const profileData = {
       email: email || profile.email || "",
       username,
+      usernameKey: usernameKey(username),
       createdAt: profile.createdAt || now,
       pleyzScore: playerScore(profile),
-      gamesPlayed: playerGamesPlayed(profile)
+      gamesPlayed: playerGamesPlayed(profile),
+      profileVisibility,
+      allowFriendRequests
     };
 
     if (profile.lastPlayed) profileData.lastPlayed = profile.lastPlayed;
@@ -80,18 +97,76 @@ async function ensureProfile(uid, email, username) {
       gamesPlayed: profileData.gamesPlayed,
       updatedAt: now
     });
+    transaction.set(communityProfileRef, {
+      uid,
+      username: profileVisibility === "public" ? username : "",
+      profileVisibility,
+      allowFriendRequests,
+      pleyzScore: profileData.pleyzScore,
+      gamesPlayed: profileData.gamesPlayed,
+      joinedAt: profileData.createdAt,
+      updatedAt: now
+    });
+    const usernameAvailable = !usernameSnapshot.exists || usernameSnapshot.data().uid === uid;
+    if (usernameAvailable) {
+      transaction.set(usernameRef, { uid, allowFriendRequests, updatedAt: now });
+    }
+    return { usernameAvailable };
   });
-
-  return {
-    userRef: db.collection("users").doc(uid),
-    leaderboardRef: db.collection("leaderboard").doc(uid)
-  };
 }
 
 exports.ensurePlayerProfile = onCall({ region }, async request => {
   const auth = requireUser(request);
-  await ensureProfile(auth.uid, auth.token.email, cleanUsername(request.data?.username, auth));
-  return { ok: true };
+  const visibility = request.data?.profileVisibility;
+  if (visibility !== undefined && !["public", "private"].includes(visibility)) {
+    throw new HttpsError("invalid-argument", "Profile visibility is invalid.");
+  }
+  if (request.data?.allowFriendRequests !== undefined
+    && typeof request.data.allowFriendRequests !== "boolean") {
+    throw new HttpsError("invalid-argument", "Friend request preference is invalid.");
+  }
+  const result = await ensureProfile(
+    auth.uid,
+    auth.token.email,
+    cleanUsername(request.data?.username, auth),
+    visibility,
+    request.data?.allowFriendRequests
+  );
+  return { ok: true, usernameAvailable: result.usernameAvailable };
+});
+
+exports.syncCommunityProfile = onDocumentWritten({
+  region,
+  document: "users/{uid}"
+}, async event => {
+  const profile = event.data?.after.data();
+  if (!profile) return;
+  const uid = event.params.uid;
+  const username = cleanUsername(profile.username, { token: {} });
+  const profileVisibility = profile.profileVisibility === "public" ? "public" : "private";
+  const now = Timestamp.now();
+  const communityProfileRef = db.collection("communityProfiles").doc(uid);
+  const usernameRef = db.collection("communityUsernameLookup").doc(usernameKey(username));
+  await db.runTransaction(async transaction => {
+    const usernameSnapshot = await transaction.get(usernameRef);
+    transaction.set(communityProfileRef, {
+      uid,
+      username: profileVisibility === "public" ? username : "",
+      profileVisibility,
+      allowFriendRequests: profile.allowFriendRequests === true,
+      pleyzScore: playerScore(profile),
+      gamesPlayed: playerGamesPlayed(profile),
+      joinedAt: profile.createdAt || now,
+      updatedAt: now
+    });
+    if (!usernameSnapshot.exists || usernameSnapshot.data().uid === uid) {
+      transaction.set(usernameRef, {
+        uid,
+        allowFriendRequests: profile.allowFriendRequests === true,
+        updatedAt: now
+      });
+    }
+  });
 });
 
 exports.fetchPleyzLeaderboard = onCall({ region }, async request => {
@@ -391,41 +466,9 @@ exports.publishPleyzNewGame = onCall({ region }, async request => {
   return { ok: true, duplicate: false };
 });
 
-async function sendPleyzPushToUser(uid, data) {
-  const preferences = await notificationPreferencesRef(uid).get();
-  if (!preferences.exists
-    || preferences.data().pushEnabled !== true
-    || preferences.data().categories?.[data.category] !== true) return 0;
-  const tokenSnapshot = await notificationTokensRef(uid).limit(500).get();
-  const tokens = tokenSnapshot.docs;
-  let deliveredCount = 0;
-  for (let start = 0; start < tokens.length; start += 500) {
-    const batch = tokens.slice(start, start + 500);
-    if (!batch.length) continue;
-    const response = await getMessaging().sendEachForMulticast({
-      tokens: batch.map(snapshot => snapshot.data().token),
-      data: {
-        title: data.title,
-        body: data.body,
-        url: data.href,
-        tag: data.tag
-      },
-      webpush: { headers: { TTL: "86400" } }
-    });
-    deliveredCount += response.successCount;
-    const staleTokens = [];
-    response.responses.forEach((result, index) => {
-      if (result.success) return;
-      if (["messaging/invalid-registration-token", "messaging/registration-token-not-registered"]
-        .includes(result.error?.code)) {
-        staleTokens.push(batch[index].ref.delete());
-      } else {
-        console.warn("PleyZ push delivery failed:", result.error?.code || "unknown");
-      }
-    });
-    if (staleTokens.length) await Promise.all(staleTokens);
-  }
-  return deliveredCount;
+async function sendPleyzPushToUser() {
+  // Game-update push notifications are disabled; social activity remains in-app.
+  return 0;
 }
 
 async function sendPleyzNewGameToUser(uid, announcement) {
