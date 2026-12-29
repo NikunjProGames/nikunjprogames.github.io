@@ -958,6 +958,50 @@ html.low-power-device .pleyz-site-shell-active .game-frame:not(:fullscreen):not(
   background: linear-gradient(145deg, rgba(36, 44, 112, .85), rgba(19, 23, 67, .86));
 }
 
+.pleyz-knowledge-page .knowledge-search {
+ display: grid;
+ gap: .45rem;
+ max-width: 34rem;
+ margin-top: 1.4rem;
+}
+
+.pleyz-knowledge-page .knowledge-search label {
+ color: #e8ebff;
+ font-weight: 700;
+}
+
+.pleyz-knowledge-page .knowledge-search input {
+ width: 100%;
+ min-height: 46px;
+ padding: .65rem .85rem;
+ border: 1px solid rgba(125, 150, 255, .35);
+ border-radius: 10px;
+ background: rgba(5, 8, 30, .65);
+ color: #f8f8ff;
+ font: inherit;
+}
+
+.pleyz-knowledge-page .knowledge-search input:focus-visible {
+ border-color: #83eaff;
+ outline: 2px solid rgba(131, 234, 255, .45);
+ outline-offset: 2px;
+}
+
+.pleyz-knowledge-page #faq-search-status {
+ margin: 0;
+ color: #c5cbea;
+ font-size: .9rem;
+}
+
+.pleyz-knowledge-page .knowledge-no-results {
+ margin: 1rem 0;
+ padding: 1.2rem;
+ border: 1px solid rgba(125, 150, 255, .18);
+ border-radius: 14px;
+ background: rgba(19, 23, 67, .86);
+ color: #c5cbea;
+}
+
 .pleyz-knowledge-page .knowledge-card p { margin-top: .55rem; }
 .pleyz-knowledge-page .knowledge-action {
   display: inline-flex;

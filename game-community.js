@@ -1,4 +1,4 @@
-import { isAllowedGifUrl, sanitizeCommunityText } from './community-content.mjs';
+import { sanitizeCommunityText } from './community-content.mjs';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyAZeHHIF2uOS-K5s6kZEffx-itN6xyxFk8',
@@ -161,7 +161,7 @@ function createRulesDialog() {
         <li>Never share personal details, passwords, contact information, or location.</li>
         <li>Use Report for rule-breaking content. Chat is public and not continuously monitored.</li>
       </ul>
-      <p>Your messages and guest display name are public. GIFs load directly from Tenor or GIPHY.</p>
+      <p>Your messages and chosen display name are public. Only text messages are supported.</p>
       <div class="community-actions">
         <button class="btn primary compact" type="button" value="accept" data-rules-accept>I understand</button>
         <button class="btn compact" type="button" value="cancel" data-rules-cancel>Not now</button>
@@ -209,17 +209,6 @@ function renderChatMessages(snapshot, container, currentUid, gameId, db, status)
       text.textContent = data.text;
       item.appendChild(text);
     }
-    if (data.gifUrl && isAllowedGifUrl(data.gifUrl)) {
-      const image = document.createElement('img');
-      image.className = 'community-chat-gif-preview';
-      image.src = data.gifUrl;
-      image.alt = 'Animated GIF';
-      image.loading = 'lazy';
-      image.decoding = 'async';
-      image.referrerPolicy = 'no-referrer';
-      item.appendChild(image);
-    }
-
     const controls = document.createElement('div');
     controls.className = 'community-chat-message-controls';
     if (data.uid !== currentUid) {
@@ -288,7 +277,6 @@ export function initializeGameCommunity({ root, gameId }) {
   const chat = root.querySelector('[data-game-chat]');
   const chatButton = root.querySelector('[data-open-game-chat]');
   const chatText = root.querySelector('[data-chat-form]').elements.message;
-  const chatGif = root.querySelector('[data-chat-form]').elements.gif;
   const reviewText = reviewForm.elements.comment;
   const reviewAlias = reviewForm.elements.alias;
   const ratingButtons = root.querySelector('[data-rating-stars]');
@@ -531,13 +519,8 @@ export function initializeGameCommunity({ root, gameId }) {
     event.preventDefault();
     chatStatus.textContent = 'Sending…';
     const message = sanitizeCommunityText(chatText.value.trim());
-    const gifUrl = chatGif.value.trim();
-    if (!message && !gifUrl) {
-      chatStatus.textContent = 'Write a message or add a GIF link.';
-      return;
-    }
-    if (gifUrl && !isAllowedGifUrl(gifUrl)) {
-      chatStatus.textContent = 'Use a direct HTTPS GIF URL from Tenor or GIPHY.';
+    if (!message) {
+      chatStatus.textContent = 'Write a message before sending.';
       return;
     }
 
@@ -557,7 +540,6 @@ export function initializeGameCommunity({ root, gameId }) {
           uid: activeUser.uid,
           alias: communityAlias(),
           text: message,
-          gifUrl,
           createdAt: serverTimestamp()
         });
         transaction.set(rateRef, {
@@ -567,7 +549,6 @@ export function initializeGameCommunity({ root, gameId }) {
         });
       });
       chatText.value = '';
-      chatGif.value = '';
       chatStatus.textContent = 'Message sent.';
     } catch (error) {
       if (error?.message?.startsWith('Please wait ')) {

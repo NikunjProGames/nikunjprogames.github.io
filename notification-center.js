@@ -44,10 +44,15 @@
   }
   const seen = new Set(readJson(SEEN_KEY, []));
   let newGames = [];
+  let communityNotifications = [];
   let hasLoadedGames = false;
   let verifiedUid = '';
   let authListenerAttached = false;
   let foregroundListenerAttached = false;
+  let communityUnsubscribe;
+  let communityUid = '';
+  let communityStartingUid = '';
+  let communityListenGeneration = 0;
   let authPromise;
   let firebasePromise;
 
@@ -155,7 +160,8 @@
     const unreadGames = settings.categories.newGames ? newGames.filter(game => !seen.has(game.id)).length : 0;
     const recommendationData = settings.categories.recommendations ? getRecommendations() : null;
     const unreadRecommendations = recommendationData && recommendationData.updatedAt > Number(localStorage.getItem('pleyz_notification_recommendations_seen') || 0) ? 1 : 0;
-    const unread = unreadGames + unreadRecommendations;
+    const unreadCommunity = communityNotifications.filter(notification => !notification.readAt).length;
+    const unread = unreadGames + unreadRecommendations + unreadCommunity;
     count.textContent = unread > 9 ? '9+' : String(unread);
     count.hidden = unread === 0;
   }
@@ -208,6 +214,30 @@
         visibleCount += 1;
       }
     }
+    if (communityNotifications.length) {
+      feed.appendChild(createElement('h3', 'pleyz-notification-section', 'Community activity'));
+      communityNotifications.forEach(notification => {
+        const href = safeInternalHref(notification.gamePath) || '/';
+        const isReply = notification.type === 'chat-reply';
+        const link = createElement(
+          'a',
+          `pleyz-notification-item${notification.readAt ? '' : ' unread'}`
+        );
+        link.href = href;
+        link.append(
+          createElement('strong', '', isReply
+            ? `${notification.actorAlias} replied to your message`
+            : `${notification.actorAlias} liked your review`),
+          createElement('small', '', 'Open the game page to see the conversation.')
+        );
+        link.addEventListener('click', event => {
+          event.preventDefault();
+          void markCommunityNotificationRead(notification).finally(() => location.assign(href));
+        });
+        feed.appendChild(link);
+        visibleCount += 1;
+      });
+    }
     if (!visibleCount && !settings.categories.recommendations) {
       feed.appendChild(createElement('p', 'pleyz-notification-empty', 'You have no update categories enabled.'));
     } else if (!visibleCount && settings.categories.recommendations) {
@@ -228,6 +258,84 @@
       return url.origin === location.origin ? `${url.pathname}${url.search}${url.hash}` : '';
     } catch {
       return '';
+    }
+  }
+
+  async function listenCommunityNotifications(uid) {
+    if (!uid) {
+      communityListenGeneration += 1;
+      communityUnsubscribe?.();
+      communityUnsubscribe = undefined;
+      communityUid = '';
+      communityStartingUid = '';
+      communityNotifications = [];
+      renderFeed();
+      return;
+    }
+    if (communityUid === uid && (communityUnsubscribe || communityStartingUid === uid)) return;
+    communityUnsubscribe?.();
+    communityUnsubscribe = undefined;
+    communityUid = uid;
+    communityNotifications = [];
+    communityStartingUid = uid;
+    const generation = ++communityListenGeneration;
+    renderFeed();
+    try {
+      const [sdk, firestoreSdk] = await Promise.all([
+        loadAuth(),
+        import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js')
+      ]);
+      if (generation !== communityListenGeneration || communityUid !== uid) return;
+      communityStartingUid = '';
+      const database = firestoreSdk.getFirestore(sdk.app);
+      const notificationsQuery = firestoreSdk.query(
+        firestoreSdk.collection(database, 'communityNotifications', uid, 'items'),
+        firestoreSdk.orderBy('createdAt', 'desc'),
+        firestoreSdk.limit(30)
+      );
+      communityUnsubscribe = firestoreSdk.onSnapshot(notificationsQuery, snapshot => {
+        if (generation !== communityListenGeneration || communityUid !== uid) return;
+        communityNotifications = snapshot.docs
+          .map(document => ({ id: document.id, ownerUid: uid, ...document.data() }))
+          .filter(notification => ['chat-reply', 'review-like'].includes(notification.type)
+            && typeof notification.actorAlias === 'string'
+            && typeof notification.gamePath === 'string');
+        renderFeed();
+      }, error => {
+        console.error('Could not load community notifications:', error);
+        panel.querySelector('#pleyz-notification-status').textContent =
+          'Community activity is temporarily unavailable.';
+      });
+    } catch (error) {
+      if (generation !== communityListenGeneration) return;
+      communityStartingUid = '';
+      console.error('Could not subscribe to community notifications:', error);
+      panel.querySelector('#pleyz-notification-status').textContent =
+        'Community activity is temporarily unavailable.';
+    }
+  }
+
+  const readingCommunityNotifications = new Set();
+  async function markCommunityNotificationRead(notification) {
+    if (notification.readAt || notification.ownerUid !== communityUid
+      || readingCommunityNotifications.has(notification.id)) return;
+    readingCommunityNotifications.add(notification.id);
+    try {
+      const [sdk, firestoreSdk] = await Promise.all([
+        loadAuth(),
+        import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js')
+      ]);
+      await firestoreSdk.updateDoc(
+        firestoreSdk.doc(firestoreSdk.getFirestore(sdk.app),
+          'communityNotifications', communityUid, 'items', notification.id),
+        { readAt: firestoreSdk.serverTimestamp() }
+      );
+    } catch (error) {
+      console.error('Could not mark a community notification as read:', error);
+      panel.querySelector('#pleyz-notification-status').textContent =
+        'This community notification could not be marked as read.';
+    } finally {
+      readingCommunityNotifications.delete(notification.id);
     }
   }
 
@@ -325,10 +433,12 @@
       if (!authListenerAttached) {
         sdk.authSdk.onAuthStateChanged(sdk.auth, user => {
           verifiedUid = user?.uid || '';
+          void listenCommunityNotifications(verifiedUid);
           renderFeed();
           renderBellCount();
         }, error => {
           verifiedUid = '';
+          void listenCommunityNotifications('');
           panel.querySelector('#pleyz-notification-status').textContent =
             'Personalized recommendations are temporarily unavailable.';
           console.warn('PleyZ recommendation account could not be verified:', error);
@@ -338,6 +448,7 @@
       }
       await sdk.auth.authStateReady();
       verifiedUid = sdk.auth.currentUser?.uid || '';
+      await listenCommunityNotifications(verifiedUid);
     } catch (error) {
       verifiedUid = '';
       panel.querySelector('#pleyz-notification-status').textContent =
@@ -568,4 +679,5 @@
     if (recommendations) saveRecommendationsForPush(recommendations.items);
   });
   renderBellCount();
+  void verifyRecommendationUser();
 })();

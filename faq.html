@@ -26,6 +26,11 @@
       <p class="knowledge-kicker">PleyZ help center</p>
       <h1>Frequently Asked Questions</h1>
       <p>Explore clear, detailed answers about games, player tools, community features, and the independent project behind PleyZ.</p>
+      <div class="knowledge-search">
+        <label for="faq-search">Search help answers</label>
+        <input id="faq-search" type="search" placeholder="Try “sign out”, “liked games”, or “chat”" autocomplete="off">
+        <p id="faq-search-status" role="status" aria-live="polite">Showing all answers.</p>
+      </div>
     </header>
 
     <div class="knowledge-grid">
@@ -65,6 +70,17 @@
         <p>Signing in is optional for general browsing and play. The sign-in form has a “Remember me” choice: leave it on to keep this browser signed in, or turn it off for a session-only sign-in. Keep your login credentials private, and use the contact page for account or privacy questions.</p>
       </article>
 
+      <article class="knowledge-card" data-search="login log in sign in signin create register registration account email username password remember me">
+        <h2>How do I sign in or create an account?</h2>
+        <p>Choose <strong>Sign In</strong> on the homepage to open the account form. Use the <strong>Sign Up</strong> tab to create a free account with your email, a username, and a password; passwords must be at least six characters. To sign in, enter the email, username, and password used for your account.</p>
+        <p>“Remember me on this browser” is checked by default. Uncheck it if you only want to stay signed in for the current browser session. Browsing and playing games are still available without an account.</p>
+      </article>
+
+      <article class="knowledge-card" data-search="logout log out sign out signout end session leave account profile">
+        <h2>How do I sign out?</h2>
+        <p>Open your <a href="/account.html">account page</a> from your profile/avatar or the homepage footer, then choose <strong>Sign out</strong>. You can continue browsing and playing without signing in; account-only progress and personalized features will be unavailable until you sign in again.</p>
+      </article>
+
       <article class="knowledge-card" id="score">
         <h2>How does PleyZ Score work?</h2>
         <p>Signed-in players receive one PleyZ Score point for each eligible game-page open, with the game count recorded on their account. Finish all 20 mood picks in the optional discovery survey and you will earn 75 points. There is a 14-day wait between survey rewards.</p>
@@ -73,22 +89,64 @@
         <p>Survey participation is optional. Play games because you want to play them; repeated or artificial activity is not a substitute for normal participation. See the <a href="/pleyz-guide.html#score">PleyZ player guide</a> for a concise score overview.</p>
       </article>
 
-      <article class="knowledge-card">
+      <article class="knowledge-card" data-search="leaderboard rank players points score games position standings">
+        <h2>Where can I see the leaderboard and my rank?</h2>
+        <p>Open <a href="/#leaderboard">Leaderboard</a> from the homepage navigation or scroll to the leaderboard section. It shows player rank, display name, PleyZ Score, and games played. Your current rank is also shown on your <a href="/account.html">account page</a> when signed in.</p>
+        <p>Leaderboard data may take a moment to load. If it is temporarily unavailable, try again later; your games are still available to play.</p>
+      </article>
+
+      <article class="knowledge-card" data-search="opt out stop disable optional features survey mood recommendations AI personalized account notifications push chat skip">
+        <h2>Can I opt out of recommendations, surveys, or notifications?</h2>
+        <p>Yes. You can ignore or dismiss the optional mood survey; completing it is not required to browse or play. To avoid personalized AI Based picks, choose <strong>Mood Based</strong> or <strong>Randomise catalog</strong> instead. You can also browse while signed out if you do not want account-based features.</p>
+        <p>To stop PleyZ updates, open the bell’s <strong>Manage updates</strong> controls and turn off the update categories you do not want. Use <strong>Turn off push</strong> to disable device notifications, or change the browser’s site notification permission in your device/browser settings. Game chat and ratings are optional; simply do not post or rate.</p>
+      </article>
+
+      <article class="knowledge-card" data-search="players corner public game chat reviews rating comments messages text only">
         <h2>Can I rate, review, or chat about a game?</h2>
-        <p>Some supported game pages include a Players' Corner with a public game-specific chat and a ratings-and-reviews area. Where available, a player can leave a one-to-five-star rating and an optional written comment, and read recent reviews from other players.</p>
-        <p>Community availability can vary by game. Chat messages and display names are public, so do not post passwords, contact details, location, or other personal information. Follow the in-game community rules and use the report controls for rule-breaking content; chat is not continuously monitored.</p>
+        <p>Some supported game pages include a Players' Corner with a public game-specific chat and ratings-and-reviews area. Open <strong>Game chat</strong> to jump to the discussion. Where available, you can leave a one-to-five-star rating and an optional written review, and read recent reviews from other players.</p>
+        <p>Community availability can vary by game. Chat messages and display names are public, so do not post passwords, contact details, location, or other personal information. Chat is text-only; file attachments and GIFs are not supported. Use <strong>Block</strong> to hide a player on this device or <strong>Report</strong> for rule-breaking content. Chat is not continuously monitored, and you can skip the community features entirely.</p>
+      </article>
+
+      <article class="knowledge-card" data-search="anonymous name username display identity privacy per game default all games sign in account">
+        <h2>Why does chat say Anonymous, and can I show my username?</h2>
+        <p>Anonymous display is the default for each game. In Players' Corner, choose <strong>Show my PleyZ username</strong> if you are signed in and have a PleyZ account username. Select <strong>Make this my default for all games</strong> to reuse your choice on other game pages. You can switch back to Anonymous at any time.</p>
+        <p>Anonymous hides your display name in the PleyZ interface, but public post records include a pseudonymous Firebase ID for authorship and safety. Your email and password are not shown in the community. Never include personal details in a public review or chat message.</p>
+      </article>
+
+      <article class="knowledge-card" data-search="like review heart replies reply message comment notification bell social activity">
+        <h2>Can I like reviews or reply to a chat message?</h2>
+        <p>On supported game pages, use <strong>Like</strong> under a review, or choose <strong>Reply</strong> under a player's chat message. Replies are public in that game's room, not private messages. You can remove your review like by choosing <strong>Unlike</strong>.</p>
+        <p>The person who wrote the review or message receives an in-site activity notification in the PleyZ bell. These are not device push notifications. The notification opens the related game page; private conversations are not available yet.</p>
+      </article>
+
+      <article class="knowledge-card" data-search="report reporting false incorrect reason moderation four 4 signed in accounts hidden message appeal block">
+        <h2>What happens when I report a chat message?</h2>
+        <p>Choose <strong>Report</strong>, select the closest reason, and optionally add brief context. Reporting requires a signed-in PleyZ account; guest sessions cannot submit reports. Each account can report a particular message once. When four distinct signed-in accounts report that message, it is automatically hidden from the public room pending review.</p>
+        <p>A report count is a safety signal, not proof that the message or its author did something wrong. The threshold does not automatically penalize the author, and it does not guarantee a review or a response time. If you think a message was hidden incorrectly, contact PleyZ through the <a href="/contact-us.html">contact form</a>. <strong>Block</strong> is different: it only hides that player's messages on your current device and does not stop public-room messages from being sent or shown to other players.</p>
+      </article>
+
+      <article class="knowledge-card" data-search="GIF gifs files keyboard phone attachments private chat friends poll feature request">
+        <h2>Can I send a GIF or chat privately with a friend?</h2>
+        <p>No. Game chat currently accepts text only. PleyZ does not accept GIFs or other files from your device; GIF keys in a phone keyboard are not a supported upload method. This keeps chat from accepting arbitrary files.</p>
+        <p>Private messages, friend lists, and play-together invites are not available yet. You can answer the optional <strong>Would you use private chats with friends?</strong> poll in the game chat area. Your yes/no response can be changed later; it is stored with a pseudonymous Firebase identifier, not displayed publicly, and is not an account profile or messaging feature.</p>
       </article>
 
       <article class="knowledge-card">
-        <h2>What are likes, recent games, and feedback for?</h2>
-        <p>Signed-in players can keep a list of liked games and revisit recently played titles. These tools help you return to games you enjoyed without searching the catalog again.</p>
-        <p>Ratings, likes, and recommendation feedback may also help shape your own For You results. They are there to improve your personal discovery experience, not to require a rating or review before you can play.</p>
+        <h2>How do I find, remove, or unlike a liked game?</h2>
+        <p>On a supported game page, use the like button to save a game. Open <a href="/liked-games.html">Liked Games</a> from the homepage footer or the mobile bottom navigation to find your saved titles; use its search box to filter by game name or category. Choose the heart/remove control on a saved game to remove it.</p>
+        <p>Your likes are kept in this browser’s storage, under the active profile or guest library, so they may not appear in another browser or device. A game dislike is separate from removing a like and tells For You recommendations not to suggest that game. Ratings and recommendation feedback are optional and only affect your discovery experience.</p>
+      </article>
+
+      <article class="knowledge-card" data-search="recent history recently played reopen last games played activity">
+        <h2>How do I reopen recently played games?</h2>
+        <p>When signed in, use the <strong>Recent</strong> control in the homepage header to reopen recent games and see a few related picks. The recent list keeps up to five games for your profile. If you are signed out, sign in to use the account-based recent-games list.</p>
       </article>
 
       <article class="knowledge-card">
         <h2>Does PleyZ send notifications or install as an app?</h2>
-        <p>Optional notification and install experiences are available on supported browsers and devices. Browser support and permission settings determine what can be enabled; notifications are opt-in, and installation is not required to browse or play.</p>
-        <p>Games still need an internet connection and can have requirements of their own. If an install or notification option does not appear on your device, the browser may not support that capability.</p>
+        <p>The notification bell shows optional new-game updates, recommendations, gentle return reminders, and in-site alerts when someone likes your review or replies to your chat message. Community activity is tied to the Firebase account or guest session that posted the review or message; it is not sent as device push notifications and does not have a separate off switch yet.</p>
+        <p>Open the bell to manage update categories and reminder timing; browser/device push notifications remain off until you enable them. You can turn push off there or revoke the site’s notification permission in your browser settings.</p>
+        <p>PleyZ can also be installed as a web app on supported browsers and devices. Installation is optional and is not required to browse or play. If an install or notification option does not appear, your browser may not support it.</p>
       </article>
 
       <article class="knowledge-card">
@@ -108,6 +166,7 @@
         <p>Use the <a href="/contact-us.html">contact form</a> for game-loading problems, general questions, privacy or account requests, and creator inquiries. Include the relevant game title and a short description of the issue, but do not send passwords or other sensitive account information.</p>
       </article>
     </div>
+    <p class="knowledge-no-results" id="faq-no-results" role="status" hidden>No answers match those keywords. Try a different word or phrase.</p>
 
     <footer class="knowledge-footer">
       <a href="/">Home</a>
@@ -117,6 +176,27 @@
       <a href="/contact-us.html">Contact</a>
     </footer>
   </main>
+  <script>
+    const faqSearch = document.getElementById('faq-search');
+    const faqCards = [...document.querySelectorAll('.knowledge-card')];
+    const faqStatus = document.getElementById('faq-search-status');
+    const faqNoResults = document.getElementById('faq-no-results');
+
+    faqSearch.addEventListener('input', () => {
+      const keywords = faqSearch.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      let visibleCount = 0;
+      faqCards.forEach(card => {
+        const searchableText = `${card.textContent} ${card.dataset.search || ''}`.toLocaleLowerCase();
+        const matches = keywords.every(keyword => searchableText.includes(keyword));
+        card.hidden = !matches;
+        if (matches) visibleCount += 1;
+      });
+      faqNoResults.hidden = visibleCount > 0;
+      faqStatus.textContent = keywords.length
+        ? `${visibleCount} ${visibleCount === 1 ? 'answer' : 'answers'} found.`
+        : 'Showing all answers.';
+    });
+  </script>
   <script defer src="/site-shell.js"></script>
 </body>
 </html>

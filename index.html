@@ -1235,18 +1235,6 @@
       color: var(--blue-1);
       transform: translateX(2px);
     }
-    #liked-games-footer-link {
-      transform: perspective(760px) rotateX(var(--pleyz-tilt-x, 0deg)) rotateY(var(--pleyz-tilt-y, 0deg));
-      transform-style: preserve-3d;
-      border-color: rgba(112,176,207,.34);
-      box-shadow: 0 3px 0 rgba(78,168,208,.92), 0 6px 0 rgba(111,88,167,.96), 0 9px 0 rgba(35,29,58,.98), 0 13px 18px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.18) !important;
-    }
-    #liked-games-footer-link:hover,
-    #liked-games-footer-link:focus-visible {
-      transform: perspective(760px) rotateX(var(--pleyz-tilt-x, 0deg)) rotateY(var(--pleyz-tilt-y, 0deg)) translateY(-2px);
-      border-color: rgba(112,176,207,.56);
-      box-shadow: 0 3px 0 rgba(78,168,208,.96), 0 7px 0 rgba(111,88,167,.98), 0 11px 0 rgba(35,29,58,.98), 0 16px 24px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.22) !important;
-    }
     .footer-links a:focus-visible,
     .footer-auth-button:focus-visible,
     .social-icon:focus-visible {
@@ -2954,8 +2942,6 @@ setTimeout(() => {
     .footer-links a:hover,
     .footer-auth-button:hover,
     .social-icon:hover { transform: none; }
-    #liked-games-footer-link:hover,
-    #liked-games-footer-link:focus-visible { transform: none; }
   }
   :root { --text-dim: #c1cad9; --glass-border: rgba(78,168,208,0.32); }
   .section-title { text-shadow: 0 0 18px rgba(0,191,255,0.16); }

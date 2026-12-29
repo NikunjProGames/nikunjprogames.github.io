@@ -331,8 +331,8 @@ service cloud.firestore {
 
     function validCommunityAlias(alias) {
       return alias is string
-        && alias.size() >= 1 && alias.size() <= 24
-        && alias.matches('^[A-Za-z0-9][A-Za-z0-9 _.-]{0,23}$');
+        && alias.size() >= 1 && alias.size() <= 40
+        && alias.matches('^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$');
     }
 
     function validCommunityText(text, maxLength) {
@@ -341,30 +341,201 @@ service cloud.firestore {
         && !text.matches('(?i).*\\b(fuck(ing|ed|er|s)?|shit(ty|ting|s)?|bitch(es)?|assholes?|bastards?|dicks?)\\b.*');
     }
 
-    function validCommunityGifPath(path, gameId, uid) {
-      return path is string && path.size() <= 256
-        && (path == ''
-          || path.matches('^community-gifs/' + gameId + '/' + uid + '/[A-Za-z0-9-]{1,64}\\.gif$'));
+    function validCommunityIdentity(data, uid) {
+      let profilePath = /databases/$(database)/documents/users/$(uid);
+      return data.identityMode == 'anonymous'
+          && data.alias == 'Anonymous'
+        || data.identityMode == 'account'
+          && request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider != 'anonymous'
+          && exists(profilePath)
+          && get(profilePath).data.username == data.alias
+          && validCommunityAlias(data.alias);
     }
 
     function validCommunityReview(data) {
-      return data.keys().hasOnly(['alias', 'rating', 'comment', 'createdAt', 'updatedAt'])
-        && data.keys().hasAll(['alias', 'rating', 'comment', 'createdAt', 'updatedAt'])
-        && validCommunityAlias(data.alias)
+      return data.keys().hasOnly(['alias', 'identityMode', 'rating', 'comment', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['alias', 'identityMode', 'rating', 'comment', 'createdAt', 'updatedAt'])
+        && validCommunityIdentity(data, request.auth.uid)
         && data.rating is int && data.rating >= 1 && data.rating <= 5
         && validCommunityText(data.comment, 500)
         && data.createdAt is timestamp && data.updatedAt is timestamp;
     }
 
-    function validCommunityMessage(data, uid, gameId) {
-      return data.keys().hasOnly(['uid', 'alias', 'text', 'gifPath', 'createdAt'])
-        && data.keys().hasAll(['uid', 'alias', 'text', 'gifPath', 'createdAt'])
+    function validCommunityReplyTarget(data, gameId) {
+      return data.replyToMessageId == ''
+          && data.replyToUid == ''
+          && data.replyToAlias == ''
+          && data.replyToText == ''
+        || validExistingCommunityReplyTarget(data, gameId);
+    }
+
+    function validExistingCommunityReplyTarget(data, gameId) {
+      let targetPath = /databases/$(database)/documents/gameChats/$(gameId)/messages/$(data.replyToMessageId);
+      return data.replyToMessageId.size() <= 128
+          && data.replyToUid.size() > 0 && data.replyToUid.size() <= 128
+          && validCommunityAlias(data.replyToAlias)
+          && exists(targetPath)
+          && getAfter(targetPath).data.uid == data.replyToUid
+          && getAfter(targetPath).data.alias == data.replyToAlias
+          && (!('moderationStatus' in getAfter(targetPath).data)
+            || getAfter(targetPath).data.moderationStatus == 'visible');
+    }
+
+    function validCommunityReplyNotification(data, uid, gameId, messageId) {
+      return data.replyToUid == ''
+        || data.replyToUid == uid
+        || hasCommunityReplyNotification(data, uid, gameId, messageId);
+    }
+
+    function hasCommunityReplyNotification(data, uid, gameId, messageId) {
+      let notificationPath = /databases/$(database)/documents/communityNotifications/$(data.replyToUid)/items/$(messageId);
+      return existsAfter(notificationPath)
+          && getAfter(notificationPath).data.type == 'chat-reply'
+          && getAfter(notificationPath).data.actorUid == uid
+          && getAfter(notificationPath).data.gameId == gameId
+          && getAfter(notificationPath).data.messageId == messageId;
+    }
+
+    function validCommunityMessage(data, uid, gameId, messageId) {
+      return data.keys().hasOnly([
+          'uid', 'alias', 'identityMode', 'text',
+          'replyToMessageId', 'replyToUid', 'replyToAlias', 'replyToText',
+          'reportCount', 'moderationStatus', 'createdAt'
+        ])
+        && data.keys().hasAll([
+          'uid', 'alias', 'identityMode', 'text',
+          'replyToMessageId', 'replyToUid', 'replyToAlias', 'replyToText',
+          'reportCount', 'moderationStatus', 'createdAt'
+        ])
         && data.uid == uid
-        && validCommunityAlias(data.alias)
+        && validCommunityIdentity(data, uid)
         && validCommunityText(data.text, 280)
-        && validCommunityGifPath(data.gifPath, gameId, uid)
-        && (data.text.size() > 0 || data.gifPath.size() > 0)
+        && data.text.size() > 0
+        && data.reportCount == 0
+        && data.moderationStatus == 'visible'
+        && data.replyToMessageId is string
+        && data.replyToUid is string
+        && data.replyToAlias is string
+        && validCommunityText(data.replyToText, 100)
+        && validCommunityReplyTarget(data, gameId)
+        && validCommunityReplyNotification(data, uid, gameId, messageId)
         && data.createdAt is timestamp;
+    }
+
+    function oldCommunityReportCount(data) {
+      return 'reportCount' in data ? data.reportCount : 0;
+    }
+
+    function validCommunityReport(data, reportId) {
+      let messagePath = /databases/$(database)/documents/gameChats/$(data.gameId)/messages/$(data.messageId);
+      let beforeMessage = get(messagePath).data;
+      let afterMessage = getAfter(messagePath).data;
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && data.keys().hasOnly([
+          'reporterUid', 'targetUid', 'gameId', 'messageId', 'reason', 'detail', 'createdAt'
+        ])
+        && data.keys().hasAll([
+          'reporterUid', 'targetUid', 'gameId', 'messageId', 'reason', 'detail', 'createdAt'
+        ])
+        && data.reporterUid == request.auth.uid
+        && data.targetUid is string
+        && data.targetUid != request.auth.uid
+        && validGameId(data.gameId)
+        && data.messageId is string
+        && data.messageId.size() >= 1 && data.messageId.size() <= 128
+        && reportId == request.auth.uid + '_' + data.messageId
+        && data.reason in ['harassment', 'hate', 'sexual-content', 'spam', 'personal-information', 'other']
+        && validCommunityText(data.detail, 240)
+        && data.createdAt == request.time
+        && exists(messagePath)
+        && existsAfter(messagePath)
+        && beforeMessage.uid == data.targetUid
+        && (!('moderationStatus' in beforeMessage) || beforeMessage.moderationStatus == 'visible')
+        && afterMessage.reportCount == oldCommunityReportCount(beforeMessage) + 1
+        && afterMessage.moderationStatus == (afterMessage.reportCount >= 4 ? 'hiddenPendingReview' : 'visible');
+    }
+
+    function validCommunityLike(data, gameId, reviewUid, likerUid, isCreate) {
+      let countPath = /databases/$(database)/documents/communityReviewLikeCounts/$(gameId)/entries/$(reviewUid);
+      let notificationPath = /databases/$(database)/documents/communityNotifications/$(reviewUid)/items/$(data.notificationId);
+      let previousCount = exists(countPath) ? get(countPath).data.count : 0;
+      return data.keys().hasOnly(['alias', 'identityMode', 'notificationId', 'createdAt'])
+        && data.keys().hasAll(['alias', 'identityMode', 'notificationId', 'createdAt'])
+        && validCommunityIdentity(data, likerUid)
+        && data.notificationId is string
+        && data.notificationId.size() >= 1 && data.notificationId.size() <= 128
+        && data.createdAt is timestamp
+        && (!isCreate || data.createdAt == request.time)
+        && likerUid != reviewUid
+        && exists(/databases/$(database)/documents/gameReviews/$(gameId)/entries/$(reviewUid))
+        && (
+          isCreate
+            && existsAfter(countPath)
+            && getAfter(countPath).data.count == previousCount + 1
+            && existsAfter(notificationPath)
+            && getAfter(notificationPath).data.type == 'review-like'
+            && getAfter(notificationPath).data.actorUid == likerUid
+          || !isCreate
+            && exists(countPath)
+            && existsAfter(countPath)
+            && getAfter(countPath).data.count == get(countPath).data.count - 1
+        );
+    }
+
+    function validReviewLikeNotification(data, recipientUid, notificationId) {
+      let reviewPath = /databases/$(database)/documents/gameReviews/$(data.gameId)/entries/$(recipientUid);
+      let likePath = /databases/$(database)/documents/gameReviews/$(data.gameId)/entries/$(recipientUid)/likes/$(data.actorUid);
+      return data.reviewUid == recipientUid
+        && data.messageId == ''
+        && exists(reviewPath)
+        && existsAfter(likePath)
+        && getAfter(likePath).data.notificationId == notificationId
+        && getAfter(likePath).data.alias == data.actorAlias;
+    }
+
+    function validChatReplyNotification(data, recipientUid) {
+      let replyPath = /databases/$(database)/documents/gameChats/$(data.gameId)/messages/$(data.messageId);
+      return data.reviewUid == ''
+        && data.messageId.size() > 0
+        && existsAfter(replyPath)
+        && getAfter(replyPath).data.uid == data.actorUid
+        && getAfter(replyPath).data.alias == data.actorAlias
+        && getAfter(replyPath).data.replyToUid == recipientUid;
+    }
+
+    function validCommunityNotification(data, recipientUid, notificationId) {
+      return data.keys().hasOnly([
+          'type', 'actorUid', 'actorAlias', 'gameId', 'gamePath',
+          'messageId', 'reviewUid', 'createdAt', 'readAt'
+        ])
+        && data.keys().hasAll([
+          'type', 'actorUid', 'actorAlias', 'gameId', 'gamePath',
+          'messageId', 'reviewUid', 'createdAt', 'readAt'
+        ])
+        && data.actorUid == request.auth.uid
+        && data.actorUid != recipientUid
+        && validCommunityAlias(data.actorAlias)
+        && validGameId(data.gameId)
+        && data.gamePath is string && data.gamePath.size() > 0 && data.gamePath.size() <= 400
+        && data.createdAt == request.time
+        && data.readAt == null
+        && (
+          data.type == 'review-like'
+            && validReviewLikeNotification(data, recipientUid, notificationId)
+          || data.type == 'chat-reply'
+            && validChatReplyNotification(data, recipientUid)
+        );
+    }
+
+    function validCommunityFeatureVote(data) {
+      return data.keys().hasOnly(['vote', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['vote', 'createdAt', 'updatedAt'])
+        && data.vote in ['yes', 'no']
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
     }
 
     function validCommunityRateData(data) {
@@ -396,6 +567,23 @@ service cloud.firestore {
         && getAfter(ratePath).data.messageId == messageId
         && getAfter(ratePath).data.updatedAt == request.time
         && chatCooldownElapsed(uid);
+    }
+
+    function communityLikeCountMatches(gameId, reviewUid, likerUid, previousCount, nextCount) {
+      let likePath = /databases/$(database)/documents/gameReviews/$(gameId)/entries/$(reviewUid)/likes/$(likerUid);
+      return request.auth != null
+        && request.auth.uid == likerUid
+        && likerUid != reviewUid
+        && previousCount is int
+        && (
+          nextCount == previousCount + 1
+            && !exists(likePath)
+            && existsAfter(likePath)
+          || nextCount == previousCount - 1
+            && previousCount > 0
+            && exists(likePath)
+            && !existsAfter(likePath)
+        );
     }
 
     function validMood(mood) {
@@ -478,8 +666,41 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt == request.time
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['alias', 'rating', 'comment', 'updatedAt']);
+          .hasOnly(['alias', 'identityMode', 'rating', 'comment', 'updatedAt']);
       allow delete: if owns(uid) && validGameId(gameId);
+    }
+
+    match /gameReviews/{gameId}/entries/{reviewUid}/likes/{likerUid} {
+      allow get: if owns(likerUid) && validGameId(gameId);
+      allow list: if false;
+      allow create: if owns(likerUid)
+        && validGameId(gameId)
+        && validCommunityLike(request.resource.data, gameId, reviewUid, likerUid, true);
+      allow delete: if owns(likerUid)
+        && validGameId(gameId)
+        && validCommunityLike(resource.data, gameId, reviewUid, likerUid, false);
+      allow update: if false;
+    }
+
+    match /communityReviewLikeCounts/{gameId}/entries/{reviewUid} {
+      allow get: if validGameId(gameId);
+      allow list: if false;
+      allow create: if validGameId(gameId)
+        && request.resource.data.keys().hasOnly(['count', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['count', 'updatedAt'])
+        && request.resource.data.count == 1
+        && request.resource.data.updatedAt == request.time
+        && communityLikeCountMatches(gameId, reviewUid, request.auth.uid, 0, request.resource.data.count);
+      allow update: if validGameId(gameId)
+        && request.resource.data.keys().hasOnly(['count', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['count', 'updatedAt'])
+        && request.resource.data.count is int
+        && request.resource.data.count >= 0
+        && request.resource.data.updatedAt == request.time
+        && communityLikeCountMatches(
+          gameId, reviewUid, request.auth.uid, resource.data.count, request.resource.data.count
+        );
+      allow delete: if false;
     }
 
     match /gameChats/{gameId}/messages/{messageId} {
@@ -487,10 +708,48 @@ service cloud.firestore {
       allow list: if validGameId(gameId)
         && request.query.limit != null && request.query.limit <= 40;
       allow create: if request.auth != null && validGameId(gameId)
-        && validCommunityMessage(request.resource.data, request.auth.uid, gameId)
+        && validCommunityMessage(request.resource.data, request.auth.uid, gameId, messageId)
         && request.resource.data.createdAt == request.time
         && chatRateLimitMatches(request.auth.uid, gameId, messageId);
-      allow update, delete: if false;
+      allow update: if request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && validGameId(gameId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['reportCount', 'moderationStatus'])
+        && request.resource.data.reportCount == oldCommunityReportCount(resource.data) + 1
+        && request.resource.data.reportCount <= 4
+        && request.resource.data.moderationStatus
+          == (request.resource.data.reportCount >= 4 ? 'hiddenPendingReview' : 'visible')
+        && existsAfter(/databases/$(database)/documents/gameCommunityReports/$(request.auth.uid + '_' + messageId))
+        && getAfter(/databases/$(database)/documents/gameCommunityReports/$(request.auth.uid + '_' + messageId)).data.reporterUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/gameCommunityReports/$(request.auth.uid + '_' + messageId)).data.gameId == gameId
+        && getAfter(/databases/$(database)/documents/gameCommunityReports/$(request.auth.uid + '_' + messageId)).data.messageId == messageId;
+      allow delete: if false;
+    }
+
+    match /communityNotifications/{uid}/items/{notificationId} {
+      allow get: if owns(uid);
+      allow list: if owns(uid)
+        && request.query.limit != null && request.query.limit <= 30;
+      allow create: if request.auth != null
+        && validCommunityNotification(request.resource.data, uid, notificationId);
+      allow update: if owns(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
+        && request.resource.data.readAt == request.time;
+      allow delete: if false;
+    }
+
+    match /communityFeaturePolls/private-chat/votes/{uid} {
+      allow get: if owns(uid);
+      allow list: if false;
+      allow create: if owns(uid)
+        && validCommunityFeatureVote(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if owns(uid)
+        && validCommunityFeatureVote(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vote', 'updatedAt']);
+      allow delete: if false;
     }
 
     match /communityRateLimits/{uid} {
@@ -509,25 +768,7 @@ service cloud.firestore {
     }
 
     match /gameCommunityReports/{reportId} {
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly([
-          'reporterUid', 'targetUid', 'gameId', 'messageId', 'reason', 'createdAt'
-        ])
-        && request.resource.data.keys().hasAll([
-          'reporterUid', 'targetUid', 'gameId', 'messageId', 'reason', 'createdAt'
-        ])
-        && request.resource.data.reporterUid == request.auth.uid
-        && request.resource.data.targetUid is string
-        && request.resource.data.targetUid != request.auth.uid
-        && validGameId(request.resource.data.gameId)
-        && request.resource.data.messageId is string
-        && request.resource.data.messageId.size() >= 1
-        && request.resource.data.messageId.size() <= 128
-        && reportId == request.auth.uid + '_' + request.resource.data.messageId
-        && request.resource.data.reason == 'community-guidelines'
-        && request.resource.data.createdAt == request.time
-        && exists(/databases/$(database)/documents/gameChats/$(request.resource.data.gameId)/messages/$(request.resource.data.messageId))
-        && get(/databases/$(database)/documents/gameChats/$(request.resource.data.gameId)/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.targetUid;
+      allow create: if validCommunityReport(request.resource.data, reportId);
       allow read, update, delete: if false;
     }
 
