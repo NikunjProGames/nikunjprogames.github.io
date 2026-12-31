@@ -112,6 +112,8 @@
 .profile-badge small { color: var(--social-muted); text-align: center; }
 .profile-badge.locked { filter: grayscale(1); opacity: .45; }
 .profile-badge.locked img { filter: brightness(.7); }
+.profile-badge-progress { display:block; width:100%; height:5px; overflow:hidden; border-radius:99px; background:#ffffff18; }
+.profile-badge-progress i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#62e2ff,#b58aff); }
 .profile-recent { margin-top: 18px; }
 .profile-recent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .profile-recent-card { display:grid; grid-template-columns:58px minmax(0,1fr); align-items:center; gap:10px; min-height:76px; padding:9px; border:1px solid var(--social-line); border-radius:12px; background:#ffffff06; color:#fff; text-decoration:none; }

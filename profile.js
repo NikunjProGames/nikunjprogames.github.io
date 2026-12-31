@@ -55,6 +55,7 @@ function renderBadges(activityCount) {
   grid.replaceChildren();
   badges.forEach(([name, image, threshold]) => {
     const earned = score >= threshold;
+    const progress = earned ? 100 : Math.min(100, Math.floor(score / threshold * 100));
     const card = document.createElement('button');
     card.type = 'button';
     card.className = `profile-badge${earned ? '' : ' locked'}`;
@@ -66,6 +67,10 @@ function renderBadges(activityCount) {
     card.append(img, Object.assign(document.createElement('small'), {
       textContent: earned ? `${name} - ${threshold} PleyZ` : `${name} - ${threshold} PleyZ`
     }));
+    const progressBar = document.createElement('span');
+    progressBar.className = 'profile-badge-progress';
+    progressBar.innerHTML = `<i style="width:${progress}%"></i>`;
+    card.append(progressBar);
     card.addEventListener('click', () => {
       if (!earned) {
         setStatusText(`${name} unlocks at ${threshold} PleyZ Score.`);

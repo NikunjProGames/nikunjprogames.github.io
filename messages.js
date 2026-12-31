@@ -427,34 +427,6 @@ async function openConversation(friend) {
   messageSend.disabled = true;
   setStatus(messageStatus, '');
   try {
-    const ownFriendRef = doc(db, 'communityFriends', activeUser.uid, 'items', friend.friendUid);
-    const reciprocalFriendRef = doc(db, 'communityFriends', friend.friendUid, 'items', activeUser.uid);
-    try {
-      await runTransaction(db, async transaction => {
-        const [ownFriend, reciprocalFriend] = await Promise.all([
-          transaction.get(ownFriendRef),
-          transaction.get(reciprocalFriendRef)
-        ]);
-        if (!ownFriend.exists()) {
-          transaction.set(ownFriendRef, {
-            friendUid: friend.friendUid,
-            friendUsername: friend.friendUsername,
-            requestId: friend.friendUid,
-            createdAt: serverTimestamp()
-          });
-        }
-        if (!reciprocalFriend.exists()) {
-          transaction.set(reciprocalFriendRef, {
-            friendUid: activeUser.uid,
-            friendUsername: accountUsername,
-            requestId: friend.friendUid,
-            createdAt: serverTimestamp()
-          });
-        }
-      });
-    } catch (repairError) {
-      console.warn('Could not repair reciprocal friendship documents:', repairError);
-    }
     const blockSnapshot = await getDoc(blockRef);
     isBlocked = blockSnapshot.exists();
     blockButton.textContent = isBlocked ? 'Unblock' : 'Block';
