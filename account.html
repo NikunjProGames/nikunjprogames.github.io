@@ -199,17 +199,6 @@
         const batch = writeBatch(db);
         if (userSnapshot.exists()) {
           batch.update(userRef, { profileVisibility, allowFriendRequests });
-        } else {
-          batch.set(userRef, {
-            email: activeUser.email || '',
-            username,
-            usernameKey,
-            createdAt: serverTimestamp(),
-            pleyzScore: Number(localStorage.getItem(`nikunj_pleyz_${username}`) || 0),
-            gamesPlayed: Number(localStorage.getItem(`nikunj_games_${username}`) || 0),
-            profileVisibility,
-            allowFriendRequests
-          });
         }
         const lookupRef = doc(db, 'communityUsernameLookup', usernameKey);
         const lookupSnapshot = await getDoc(lookupRef);

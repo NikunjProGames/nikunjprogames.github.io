@@ -188,63 +188,40 @@ async function showProfile() {
         : null;
     if (!legacy) {
       if (isOwn) {
-        try {
-          const functionsModule = await import('https://www.gstatic.com/firebasejs/12.17.1/firebase-functions.js');
-          const ensure = functionsModule.httpsCallable(
-            functionsModule.getFunctions(app, 'asia-southeast1'),
-            'ensurePlayerProfile'
-          );
-          await ensure({
-            username: localStorage.getItem('nikunj_current_username')
-              || viewer?.displayName
-              || viewer?.email?.split('@')[0]
-              || 'Player',
-            profileVisibility: 'private',
-            allowFriendRequests: false
-          });
-          snapshot = await getDoc(profileRef);
-          userSnapshot = await getDoc(doc(db, 'users', targetUid));
-          leaderboardSnapshot = await getDoc(doc(db, 'leaderboard', targetUid));
-          profile = snapshot.exists() ? snapshot.data() : null;
-          if (!profile) {
-            const recovered = userSnapshot.exists()
-              ? userSnapshot.data()
-              : leaderboardSnapshot.exists()
-                ? leaderboardSnapshot.data()
-                : null;
-            if (recovered) {
-              profile = {
-                uid: targetUid,
-                username: recovered.username || recovered.displayName || recovered.name || '',
-                profileVisibility: recovered.profileVisibility || 'private',
-                allowFriendRequests: recovered.allowFriendRequests === true,
-                pleyzScore: recovered.pleyzScore ?? recovered.score ?? recovered.points ?? 0,
-                gamesPlayed: recovered.gamesPlayed ?? recovered.games ?? 0,
-                joinedAt: recovered.createdAt || null
-              };
-            }
-          }
-        } catch (syncError) {
-          console.warn('Could not bootstrap missing PleyZ profile:', syncError);
-        }
+        const localUsername = String(
+          localStorage.getItem('nikunj_current_username')
+          || viewer?.displayName
+          || viewer?.email?.split('@')[0]
+          || 'Player'
+        ).trim().slice(0, 40);
+        const localScore = Number(localStorage.getItem(`nikunj_pleyz_${localUsername}`) || 0);
+        const localGames = Number(localStorage.getItem(`nikunj_games_${localUsername}`) || 0);
+        const visibility = localStorage.getItem(`pleyz_profile_visibility_${targetUid}`) || 'private';
+        const localRequests = localStorage.getItem(`pleyz_friend_requests_${targetUid}`) === 'true';
+        profile = {
+          uid: targetUid,
+          username: localUsername,
+          profileVisibility: visibility,
+          allowFriendRequests: localRequests,
+          pleyzScore: localScore,
+          gamesPlayed: localGames,
+          joinedAt: null
+        };
+      } else {
+        showStatus('This player profile is not available yet.');
+        return;
       }
-      if (!profile) {
-      showStatus(isOwn
-        ? 'Your PleyZ profile is still syncing. Open account settings once, then refresh this page.'
-        : 'This player profile is not available yet.', isOwn);
-      if (isOwn) addAction('Open account settings', '/account.html');
-      return;
-      }
+    } else {
+      profile = {
+        uid: targetUid,
+        username: legacy.username || legacy.displayName || legacy.name || '',
+        profileVisibility: legacy.profileVisibility || (isOwn ? 'private' : 'public'),
+        allowFriendRequests: legacy.allowFriendRequests === true,
+        pleyzScore: legacy.pleyzScore ?? legacy.score ?? legacy.points ?? 0,
+        gamesPlayed: legacy.gamesPlayed ?? legacy.games ?? 0,
+        joinedAt: legacy.createdAt || null
+      };
     }
-    profile = {
-      uid: targetUid,
-      username: legacy.username || legacy.displayName || legacy.name || '',
-      profileVisibility: legacy.profileVisibility || (isOwn ? 'private' : 'public'),
-      allowFriendRequests: legacy.allowFriendRequests === true,
-      pleyzScore: legacy.pleyzScore ?? legacy.score ?? legacy.points ?? 0,
-      gamesPlayed: legacy.gamesPlayed ?? legacy.games ?? 0,
-      joinedAt: legacy.createdAt || null
-    };
   }
   let score = Math.max(0, Number(profile.pleyzScore) || 0);
   let games = Math.max(0, Number(profile.gamesPlayed) || 0);

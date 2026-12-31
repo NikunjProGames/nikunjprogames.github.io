@@ -18,6 +18,7 @@ const app = getApps().find(item => item.name === '[DEFAULT]') || initializeApp(c
 const auth = getAuth(app);
 const { getFirestore, writeBatch } = await import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js');
 const db = getFirestore(app);
+const params = new URLSearchParams(location.search);
 const status = document.getElementById('messages-status');
 const list = document.getElementById('messages-list');
 const sidebar = document.getElementById('messages-sidebar');
@@ -222,25 +223,43 @@ async function sendFriendRequest(event) {
     const targetRef = requestedUid
       ? doc(db, 'communityProfiles', requestedUid)
       : doc(db, 'communityUsernameLookup', username.toLocaleLowerCase('en-US'));
-    let targetSnapshot = await getDoc(targetRef);
+    let targetSnapshot;
+    try {
+      targetSnapshot = await getDoc(targetRef);
+    } catch (lookupError) {
+      console.warn('PleyZ username lookup document is unavailable:', lookupError);
+      targetSnapshot = { exists: () => false, data: () => ({}) };
+    }
     if (!targetSnapshot.exists() && !requestedUid) {
-      const legacyMatches = await getDocs(query(
-        collection(db, 'leaderboard'),
-        where('username', '==', username),
-        limit(1)
-      ));
-      if (!legacyMatches.empty) {
-        const legacy = legacyMatches.docs[0];
-        const legacyUserSnapshot = await getDoc(doc(db, 'users', legacy.id));
-        const legacyUser = legacyUserSnapshot.data() || {};
-        targetSnapshot = {
-          exists: () => true,
-          data: () => ({
-            uid: legacy.id,
-            username,
-            allowFriendRequests: legacyUser.allowFriendRequests === true
-          })
-        };
+      try {
+        const legacyMatches = await getDocs(query(
+          collection(db, 'leaderboard'),
+          where('username', '==', username),
+          limit(1)
+        ));
+        if (!legacyMatches.empty) {
+          const legacy = legacyMatches.docs[0];
+          let allowFriendRequests = false;
+          try {
+            const publicProfile = await getDoc(doc(db, 'communityProfiles', legacy.id));
+            allowFriendRequests = publicProfile.exists()
+              && publicProfile.data().allowFriendRequests === true;
+          } catch (profileError) {
+            console.warn('Could not read PleyZ friend-request preference:', profileError);
+          }
+          targetSnapshot = {
+            exists: () => true,
+            data: () => ({
+              uid: legacy.id,
+              username,
+              allowFriendRequests
+            })
+          };
+        }
+      } catch (legacyError) {
+        console.error('Could not search legacy PleyZ leaderboard profiles:', legacyError);
+        setStatus(requestStatus, 'Username search is unavailable right now. Please try again shortly.', true);
+        return;
       }
     }
     if (!targetSnapshot.exists()) {

@@ -31,9 +31,8 @@ service cloud.firestore {
         && (!('allowFriendRequests' in data) || data.allowFriendRequests is bool);
     }
 
-    function validCommunitySettingsUpdate(uid) {
-      return request.resource.data.usernameKey is string
-        && request.resource.data.profileVisibility in ['public', 'private']
+    function validCommunitySettingsUpdate() {
+      return request.resource.data.profileVisibility in ['public', 'private']
         && request.resource.data.allowFriendRequests is bool
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['profileVisibility', 'allowFriendRequests']);
@@ -350,7 +349,7 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['pleyzScore', 'gamesPlayed', 'lastPlayed']))
           || validSurveyScoreUpdate(uid)
-          || validCommunitySettingsUpdate(uid)
+          || validCommunitySettingsUpdate()
         )
         && matchingLeaderboard(uid);
       allow delete: if false;
