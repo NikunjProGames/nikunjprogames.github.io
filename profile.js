@@ -150,6 +150,8 @@ async function showProfile() {
   }
   const isOwn = viewer?.uid === targetUid;
   const profileRef = doc(db, 'communityProfiles', targetUid);
+  let snapshot = await getDoc(profileRef);
+  let profile = snapshot.exists() ? snapshot.data() : null;
   let leaderboardSnapshot = await getDoc(doc(db, 'leaderboard', targetUid));
   let userSnapshot = { exists: () => false, data: () => ({}) };
   if (isOwn) {
@@ -169,28 +171,46 @@ async function showProfile() {
       || viewer?.email?.split('@')[0]
       || 'Player';
     try {
-      const functionsModule = await import('https://www.gstatic.com/firebasejs/12.17.1/firebase-functions.js');
-      const ensure = functionsModule.httpsCallable(
-        functionsModule.getFunctions(app, 'asia-southeast1'),
-        'ensurePlayerProfile'
-      );
-      await ensure({
-        username: String(savedUsername).trim().slice(0, 40),
-        profileVisibility: existingUser?.profileVisibility || 'public',
-        allowFriendRequests: existingUser?.allowFriendRequests === true
+      const profileVisibility = existingUser?.profileVisibility
+        || localStorage.getItem(`pleyz_profile_visibility_${targetUid}`)
+        || 'public';
+      const allowFriendRequests = typeof existingUser?.allowFriendRequests === 'boolean'
+        ? existingUser.allowFriendRequests
+        : localStorage.getItem(`pleyz_friend_requests_${targetUid}`) === 'true';
+      const batchProfile = {
+        uid: targetUid,
+        username: profileVisibility === 'public' ? savedUsername : '',
+        profileVisibility,
+        allowFriendRequests,
+        pleyzScore: Math.max(0,
+          Number(existingUser?.pleyzScore) || 0,
+          Number(existingUser?.score) || 0,
+          Number(existingLeaderboard?.pleyzScore) || 0),
+        gamesPlayed: Math.max(0,
+          Number(existingUser?.gamesPlayed) || 0,
+          Number(existingUser?.games) || 0,
+          Number(existingLeaderboard?.gamesPlayed) || 0),
+        joinedAt: existingUser?.createdAt || existingLeaderboard?.createdAt || null,
+        updatedAt: null
+      };
+      Object.keys(batchProfile).forEach(key => {
+        if (batchProfile[key] === null) delete batchProfile[key];
       });
+      if (batchProfile.joinedAt === undefined) delete batchProfile.joinedAt;
       try {
-        userSnapshot = await getDoc(doc(db, 'users', targetUid));
-      } catch (error) {
-        console.warn('Could not reload PleyZ user profile:', error);
+        await import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js').then(firestore => {
+          const data = { ...batchProfile, updatedAt: firestore.serverTimestamp() };
+          return firestore.setDoc(doc(db, 'communityProfiles', targetUid), data, { merge: true });
+        });
+        snapshot = await getDoc(profileRef);
+        profile = snapshot.exists() ? snapshot.data() : null;
+      } catch (repairError) {
+        console.warn('Could not repair PleyZ community profile:', repairError);
       }
-      leaderboardSnapshot = await getDoc(doc(db, 'leaderboard', targetUid));
     } catch (syncError) {
       console.warn('Could not sync PleyZ own profile:', syncError);
     }
   }
-  let snapshot = await getDoc(profileRef);
-  let profile = snapshot.exists() ? snapshot.data() : null;
   if (!profile) {
     const legacy = userSnapshot.exists()
       ? userSnapshot.data()
