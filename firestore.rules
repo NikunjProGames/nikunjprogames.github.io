@@ -32,15 +32,11 @@ service cloud.firestore {
     }
 
     function validCommunitySettingsUpdate(uid) {
-      let usernamePath = /databases/$(database)/documents/communityUsernameLookup/$(request.resource.data.usernameKey);
       return request.resource.data.usernameKey is string
         && request.resource.data.profileVisibility in ['public', 'private']
         && request.resource.data.allowFriendRequests is bool
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['profileVisibility', 'allowFriendRequests'])
-        && existsAfter(usernamePath)
-        && getAfter(usernamePath).data.uid == uid
-        && getAfter(usernamePath).data.allowFriendRequests == request.resource.data.allowFriendRequests;
+          .hasOnly(['profileVisibility', 'allowFriendRequests']);
     }
 
     function areCommunityFriends(uid, friendUid) {
@@ -149,12 +145,15 @@ service cloud.firestore {
       let conversationPath = /databases/$(database)/documents/privateConversations/$(conversationId);
       return exists(conversationPath)
         && canReadPrivateConversation(get(conversationPath).data)
-        && data.keys().hasOnly(['senderUid', 'text', 'gameId', 'createdAt'])
-        && data.keys().hasAll(['senderUid', 'text', 'gameId', 'createdAt'])
+        && data.keys().hasOnly(['senderUid', 'text', 'gameId', 'seenBy', 'createdAt'])
+        && data.keys().hasAll(['senderUid', 'text', 'gameId', 'seenBy', 'createdAt'])
         && data.senderUid == request.auth.uid
         && validCommunityText(data.text, 1000)
         && data.text.size() > 0
         && (data.gameId == '' || data.gameId.matches('^[0-9]{1,6}$'))
+        && data.seenBy is list
+        && data.seenBy.size() == 1
+        && data.seenBy[0] == request.auth.uid
         && data.createdAt == request.time
         && messageId.size() <= 128;
     }
@@ -405,6 +404,24 @@ service cloud.firestore {
         && !existsAfter(/databases/$(database)/documents/communityFriends/$(friendUid)/items/$(uid));
     }
 
+    match /communityPresence/{uid} {
+      allow get: if request.auth != null
+        && (owns(uid)
+          || exists(/databases/$(database)/documents/communityFriends/$(uid)/items/$(request.auth.uid)));
+      allow list: if false;
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasOnly(['gameId', 'gameName', 'gamePath', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['gameId', 'gameName', 'gamePath', 'updatedAt'])
+        && request.resource.data.gameId is string
+        && request.resource.data.gameId.size() <= 128
+        && request.resource.data.gameName is string
+        && request.resource.data.gameName.size() <= 100
+        && request.resource.data.gamePath is string
+        && request.resource.data.gamePath.size() <= 300
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if owns(uid);
+    }
+
     match /communityBlocks/{uid}/items/{blockedUid} {
       allow get: if owns(uid);
       allow list: if owns(uid) && request.query.limit != null && request.query.limit <= 100;
@@ -435,7 +452,17 @@ service cloud.firestore {
           && request.query.limit != null && request.query.limit <= 100;
         allow create: if request.auth != null
           && validPrivateMessage(request.resource.data, conversationId, messageId);
-        allow update, delete: if false;
+        allow update: if request.auth != null
+          && canReadPrivateConversation(
+            get(/databases/$(database)/documents/privateConversations/$(conversationId)).data
+          )
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenBy'])
+          && request.resource.data.seenBy is list
+          && request.resource.data.seenBy.size() <= 2
+          && request.resource.data.seenBy.hasOnly([request.auth.uid, resource.data.senderUid])
+          && request.resource.data.seenBy.hasAll([resource.data.senderUid])
+          && request.auth.uid != resource.data.senderUid;
+        allow delete: if false;
       }
     }
 

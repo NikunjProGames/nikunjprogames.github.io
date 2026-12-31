@@ -177,21 +177,48 @@
       try {
         const userRef = doc(db, 'users', activeUser.uid);
         const userSnapshot = await getDoc(userRef);
-        if (!userSnapshot.exists()) throw new Error('Your PleyZ profile could not be found.');
-        const username = userSnapshot.data().username;
+        const profileData = userSnapshot.exists() ? userSnapshot.data() : {};
+        const username = String(
+          profileData.username
+          || localStorage.getItem('nikunj_current_username')
+          || activeUser.displayName
+          || activeUser.email?.split('@')[0]
+          || 'Player'
+        ).trim().slice(0, 40);
         const usernameKey = String(username).trim().toLocaleLowerCase('en-US');
+        const ensurePlayerProfile = httpsCallable(
+          getFunctions(app, 'asia-southeast1'), 'ensurePlayerProfile'
+        );
+        const profileVisibility = visibilitySelect.value;
+        const allowFriendRequests = profileVisibility === 'public' || requestSelect.value === 'yes';
+        try {
+          await ensurePlayerProfile({ username, profileVisibility, allowFriendRequests });
+        } catch (syncError) {
+          console.warn('Cloud profile function unavailable while saving settings:', syncError);
+        }
+        const batch = writeBatch(db);
+        if (userSnapshot.exists()) {
+          batch.update(userRef, { profileVisibility, allowFriendRequests });
+        } else {
+          batch.set(userRef, {
+            email: activeUser.email || '',
+            username,
+            usernameKey,
+            createdAt: serverTimestamp(),
+            pleyzScore: Number(localStorage.getItem(`nikunj_pleyz_${username}`) || 0),
+            gamesPlayed: Number(localStorage.getItem(`nikunj_games_${username}`) || 0),
+            profileVisibility,
+            allowFriendRequests
+          });
+        }
         const lookupRef = doc(db, 'communityUsernameLookup', usernameKey);
         const lookupSnapshot = await getDoc(lookupRef);
-        if (!lookupSnapshot.exists() || lookupSnapshot.data().uid !== activeUser.uid) {
-          throw new Error('Your username is not available for friend lookup yet. Please contact support.');
+        if (lookupSnapshot.exists() && lookupSnapshot.data().uid === activeUser.uid) {
+          batch.update(lookupRef, { allowFriendRequests, updatedAt: serverTimestamp() });
         }
-        const profileVisibility = visibilitySelect.value;
-        const allowFriendRequests = profileVisibility === 'public'
-          || requestSelect.value === 'yes';
-        const batch = writeBatch(db);
-        batch.update(userRef, { profileVisibility, allowFriendRequests });
-        batch.update(lookupRef, { allowFriendRequests, updatedAt: serverTimestamp() });
         await batch.commit();
+        localStorage.setItem(`pleyz_profile_visibility_${activeUser.uid}`, profileVisibility);
+        localStorage.setItem(`pleyz_friend_requests_${activeUser.uid}`, String(allowFriendRequests));
         settingsStatus.textContent = 'Profile settings saved.';
       } catch (error) {
         console.error('Could not save community profile settings:', error);
@@ -241,23 +268,49 @@
       try {
         let snapshot = await getDoc(doc(db, 'users', user.uid));
         const profileData = snapshot.data() || {};
+        const legacyUsername = String(
+          profileData.username
+          || localStorage.getItem(`nikunj_current_username`)
+          || user.displayName
+          || user.email?.split('@')[0]
+          || 'Player'
+        ).trim().slice(0, 40);
         const ensurePlayerProfile = httpsCallable(
           getFunctions(app, 'asia-southeast1'), 'ensurePlayerProfile'
         );
-        await ensurePlayerProfile({
-          username,
-          profileVisibility: profileData.profileVisibility || 'private',
-          allowFriendRequests: profileData.allowFriendRequests === true
-        });
+        try {
+          await ensurePlayerProfile({
+            username: legacyUsername,
+            profileVisibility: profileData.profileVisibility || 'private',
+            allowFriendRequests: profileData.allowFriendRequests === true
+          });
+        } catch (syncError) {
+          console.warn('Cloud profile sync is temporarily unavailable:', syncError);
+        }
         snapshot = await getDoc(doc(db, 'users', user.uid));
         if (snapshot.exists()) {
           const data = snapshot.data();
+          const resolvedUsername = String(data.username || legacyUsername).trim().slice(0, 40);
+          document.getElementById('account-name').textContent = resolvedUsername;
+          document.getElementById('account-avatar').textContent = resolvedUsername.slice(0, 2).toUpperCase();
+          localStorage.setItem('nikunj_current_username', resolvedUsername);
           visibilitySelect.value = data.profileVisibility || 'private';
           requestSelect.value = data.allowFriendRequests === true ? 'yes' : 'no';
           requestSetting.hidden = visibilitySelect.value !== 'private';
           document.getElementById('account-score').textContent = number(Math.max(0, Number(data.pleyzScore) || 0, Number(data.score) || 0, Number(data.points) || 0));
           document.getElementById('account-games').textContent = number(Math.max(0, Number(data.gamesPlayed) || 0, Number(data.games) || 0));
           document.getElementById('account-sync-status').textContent = 'Cloud profile synced.';
+        } else {
+          const savedVisibility = localStorage.getItem(`pleyz_profile_visibility_${user.uid}`);
+          const savedRequests = localStorage.getItem(`pleyz_friend_requests_${user.uid}`);
+          if (savedVisibility === 'public' || savedVisibility === 'private') {
+            visibilitySelect.value = savedVisibility;
+          }
+          if (savedRequests === 'true' || savedRequests === 'false') {
+            requestSelect.value = savedRequests === 'true' ? 'yes' : 'no';
+          }
+          requestSetting.hidden = visibilitySelect.value !== 'private';
+          document.getElementById('account-sync-status').textContent = 'Saved profile settings restored.';
         }
         try {
           const getLeaderboard = httpsCallable(getFunctions(app, 'asia-southeast1'), 'fetchPleyzLeaderboard');

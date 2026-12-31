@@ -40,6 +40,105 @@ function addAction(label, href) {
   document.getElementById('profile-actions').appendChild(link);
 }
 
+function renderBadges(activityCount) {
+  const activity = Math.max(0, Number(activityCount) || 0);
+  const badges = [
+    ['Rookie', '/rookie-badge.png', 5],
+    ['Beginner', '/beginner-badge.png', 10],
+    ['Experienced', '/experienced-badge.png', 20],
+    ['Expert', '/expert-badge.png', 50],
+    ['Master', '/master-badge.png', 100],
+    ['Mythic', '/mythic-badge.png', 200],
+    ['Top Player', '/top-player.jpg', 150]
+  ];
+  const grid = document.getElementById('profile-badges-grid');
+  grid.replaceChildren();
+  badges.forEach(([name, image, threshold]) => {
+    const earned = activity >= threshold;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `profile-badge${earned ? '' : ' locked'}`;
+    card.setAttribute('aria-label', `${earned ? 'Share' : 'Locked'} ${name} badge`);
+    const img = document.createElement('img');
+    img.src = image;
+    img.alt = `${name} badge`;
+    img.loading = 'lazy';
+    card.append(img, Object.assign(document.createElement('small'), {
+      textContent: earned ? name : `${name} - ${threshold}`
+    }));
+    card.addEventListener('click', () => {
+      if (!earned) {
+        setStatusText(`${name} unlocks after ${threshold} play sessions.`);
+        return;
+      }
+      void shareBadge(name);
+    });
+    grid.appendChild(card);
+  });
+  document.getElementById('profile-badges').hidden = false;
+}
+
+async function shareBadge(name) {
+  const text = `I earned the ${name} badge on PleyZ Games!`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: `${name} badge`, text, url: location.href });
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(`${text} ${location.href}`);
+      setStatusText('Badge share text copied to your clipboard.');
+    } else {
+      setStatusText(text);
+    }
+  } catch (error) {
+    if (error?.name !== 'AbortError') setStatusText('Badge sharing is unavailable in this browser.');
+  }
+}
+
+function renderTier(games) {
+  const activity = Math.max(0, Number(games) || 0);
+  const tier = activity >= 200 ? 'Mythic'
+    : activity >= 100 ? 'Master'
+    : activity >= 50 ? 'Expert'
+    : activity >= 20 ? 'Experienced'
+    : activity >= 10 ? 'Beginner'
+    : 'Rookie';
+  document.getElementById('profile-tier').textContent = tier;
+}
+
+function renderRecentGames(name) {
+  const grid = document.getElementById('profile-recent-grid');
+  let recent = [];
+  try {
+    recent = JSON.parse(localStorage.getItem(`nikunj_recent_games_${name}`) || '[]');
+  } catch (error) {
+    console.warn('Could not read recent PleyZ games:', error);
+  }
+  if (!Array.isArray(recent) || !recent.length) {
+    recent = [];
+  }
+  grid.replaceChildren();
+  document.getElementById('profile-recent').hidden = recent.length === 0;
+  recent.slice(0, 8).forEach(game => {
+    const link = document.createElement('a');
+    link.className = 'profile-recent-card';
+    link.href = typeof game.iframeUrl === 'string' && game.iframeUrl
+      ? game.iframeUrl
+      : '/';
+    const image = document.createElement('img');
+    image.src = game.imageUrl || '/favicon-96x96.png';
+    image.alt = '';
+    image.loading = 'lazy';
+    link.append(image);
+    const copy = document.createElement('span');
+    copy.append(
+      Object.assign(document.createElement('strong'), { textContent: game.name || 'PleyZ game' }),
+      Object.assign(document.createElement('small'), { textContent: 'Recently played' })
+    );
+    link.append(copy);
+    grid.appendChild(link);
+  });
+}
+
 async function showProfile() {
   await auth.authStateReady();
   const viewer = auth.currentUser;
@@ -51,35 +150,152 @@ async function showProfile() {
   }
   const isOwn = viewer?.uid === targetUid;
   const profileRef = doc(db, 'communityProfiles', targetUid);
-  const snapshot = await getDoc(profileRef);
-  if (!snapshot.exists()) {
-    showStatus('This player profile is not available yet.');
-    return;
+  let userSnapshot = await getDoc(doc(db, 'users', targetUid));
+  let leaderboardSnapshot = await getDoc(doc(db, 'leaderboard', targetUid));
+  if (isOwn) {
+    const existingUser = userSnapshot.exists() ? userSnapshot.data() : null;
+    const existingLeaderboard = leaderboardSnapshot.exists() ? leaderboardSnapshot.data() : null;
+    const savedUsername = existingUser?.username
+      || existingLeaderboard?.username
+      || localStorage.getItem('nikunj_current_username')
+      || viewer?.displayName
+      || viewer?.email?.split('@')[0]
+      || 'Player';
+    try {
+      const functionsModule = await import('https://www.gstatic.com/firebasejs/12.17.1/firebase-functions.js');
+      const ensure = functionsModule.httpsCallable(
+        functionsModule.getFunctions(app, 'asia-southeast1'),
+        'ensurePlayerProfile'
+      );
+      await ensure({
+        username: String(savedUsername).trim().slice(0, 40),
+        profileVisibility: existingUser?.profileVisibility || 'private',
+        allowFriendRequests: existingUser?.allowFriendRequests === true
+      });
+      userSnapshot = await getDoc(doc(db, 'users', targetUid));
+      leaderboardSnapshot = await getDoc(doc(db, 'leaderboard', targetUid));
+    } catch (syncError) {
+      console.warn('Could not sync PleyZ own profile:', syncError);
+    }
   }
-  const profile = snapshot.data();
+  let snapshot = await getDoc(profileRef);
+  let profile = snapshot.exists() ? snapshot.data() : null;
+  if (!profile) {
+    const legacy = userSnapshot.exists()
+      ? userSnapshot.data()
+      : leaderboardSnapshot.exists()
+        ? leaderboardSnapshot.data()
+        : null;
+    if (!legacy) {
+      if (isOwn) {
+        try {
+          const functionsModule = await import('https://www.gstatic.com/firebasejs/12.17.1/firebase-functions.js');
+          const ensure = functionsModule.httpsCallable(
+            functionsModule.getFunctions(app, 'asia-southeast1'),
+            'ensurePlayerProfile'
+          );
+          await ensure({
+            username: localStorage.getItem('nikunj_current_username')
+              || viewer?.displayName
+              || viewer?.email?.split('@')[0]
+              || 'Player',
+            profileVisibility: 'private',
+            allowFriendRequests: false
+          });
+          snapshot = await getDoc(profileRef);
+          userSnapshot = await getDoc(doc(db, 'users', targetUid));
+          leaderboardSnapshot = await getDoc(doc(db, 'leaderboard', targetUid));
+          profile = snapshot.exists() ? snapshot.data() : null;
+          if (!profile) {
+            const recovered = userSnapshot.exists()
+              ? userSnapshot.data()
+              : leaderboardSnapshot.exists()
+                ? leaderboardSnapshot.data()
+                : null;
+            if (recovered) {
+              profile = {
+                uid: targetUid,
+                username: recovered.username || recovered.displayName || recovered.name || '',
+                profileVisibility: recovered.profileVisibility || 'private',
+                allowFriendRequests: recovered.allowFriendRequests === true,
+                pleyzScore: recovered.pleyzScore ?? recovered.score ?? recovered.points ?? 0,
+                gamesPlayed: recovered.gamesPlayed ?? recovered.games ?? 0,
+                joinedAt: recovered.createdAt || null
+              };
+            }
+          }
+        } catch (syncError) {
+          console.warn('Could not bootstrap missing PleyZ profile:', syncError);
+        }
+      }
+      if (!profile) {
+      showStatus(isOwn
+        ? 'Your PleyZ profile is still syncing. Open account settings once, then refresh this page.'
+        : 'This player profile is not available yet.', isOwn);
+      if (isOwn) addAction('Open account settings', '/account.html');
+      return;
+      }
+    }
+    profile = {
+      uid: targetUid,
+      username: legacy.username || legacy.displayName || legacy.name || '',
+      profileVisibility: legacy.profileVisibility || (isOwn ? 'private' : 'public'),
+      allowFriendRequests: legacy.allowFriendRequests === true,
+      pleyzScore: legacy.pleyzScore ?? legacy.score ?? legacy.points ?? 0,
+      gamesPlayed: legacy.gamesPlayed ?? legacy.games ?? 0,
+      joinedAt: legacy.createdAt || null
+    };
+  }
+  let score = Math.max(0, Number(profile.pleyzScore) || 0);
+  let games = Math.max(0, Number(profile.gamesPlayed) || 0);
+  try {
+    if (userSnapshot.exists()) {
+      const user = userSnapshot.data();
+      score = Math.max(score, Number(user.pleyzScore) || 0, Number(user.score) || 0, Number(user.points) || 0);
+      games = Math.max(games, Number(user.gamesPlayed) || 0, Number(user.games) || 0);
+    }
+    if (leaderboardSnapshot.exists()) {
+      const entry = leaderboardSnapshot.data();
+      score = Math.max(score, Number(entry.pleyzScore) || 0, Number(entry.score) || 0, Number(entry.points) || 0);
+      games = Math.max(games, Number(entry.gamesPlayed) || 0, Number(entry.games) || 0);
+    }
+  } catch (error) {
+    console.warn('Could not resolve complete PleyZ profile stats:', error);
+  }
   const publicName = profile.profileVisibility === 'public' || isOwn;
   let name = publicName ? profile.username : 'Private player';
-  if (isOwn && !profile.username) {
-    const ownProfile = await getDoc(doc(db, 'users', targetUid));
-    name = ownProfile.data()?.username || 'PleyZ player';
+  if (!name || name === 'Private player') {
+    const legacyName = userSnapshot.exists()
+      ? userSnapshot.data()?.username
+      : leaderboardSnapshot.exists()
+        ? leaderboardSnapshot.data()?.username
+        : '';
+    name = isOwn
+      ? (legacyName || viewer?.displayName || viewer?.email?.split('@')[0] || 'PleyZ player')
+      : (publicName ? (legacyName || 'PleyZ player') : 'Private player');
   }
   document.title = `${name} | PleyZ`;
   document.getElementById('profile-name').textContent = name;
   document.getElementById('profile-avatar').textContent = initials(name);
-  const joined = profile.joinedAt?.toDate?.();
+  const joined = profile.joinedAt?.toDate?.()
+    || (userSnapshot.exists() ? userSnapshot.data()?.createdAt?.toDate?.() : null)
+    || (leaderboardSnapshot.exists() ? leaderboardSnapshot.data()?.createdAt?.toDate?.() : null);
   document.getElementById('profile-joined').textContent = joined
     ? `PleyZ player since ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(joined)}`
     : 'PleyZ player';
-  document.getElementById('profile-score').textContent = formatNumber(profile.pleyzScore);
-  document.getElementById('profile-games').textContent = formatNumber(profile.gamesPlayed);
+  document.getElementById('profile-score').textContent = formatNumber(score);
+  document.getElementById('profile-games').textContent = formatNumber(games);
   identity.hidden = false;
   stats.hidden = false;
+  renderTier(games);
+  renderBadges(games);
+  renderRecentGames(name);
   showStatus('');
 
   try {
     const higherScores = await getCountFromServer(query(
       collection(db, 'leaderboard'),
-      where('pleyzScore', '>', Math.max(0, Number(profile.pleyzScore) || 0))
+      where('pleyzScore', '>', score)
     ));
     document.getElementById('profile-rank').textContent =
       `#${(higherScores.data().count + 1).toLocaleString()}`;

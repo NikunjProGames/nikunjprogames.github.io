@@ -23,10 +23,11 @@
       <p class="social-empty" id="profile-status">Loading player profile…</p>
       <div class="profile-card" id="profile-identity" hidden>
         <div class="social-avatar large" id="profile-avatar" aria-hidden="true">PZ</div>
-        <div>
+        <div class="profile-identity-copy">
           <p class="social-eyebrow">Player</p>
           <h1 id="profile-name">PleyZ player</h1>
           <p class="social-subtitle" id="profile-joined"></p>
+          <span class="profile-tier" id="profile-tier">Rookie</span>
           <div class="profile-actions" id="profile-actions"></div>
         </div>
       </div>
@@ -35,6 +36,14 @@
         <div class="profile-stat"><span>Games played</span><strong id="profile-games">0</strong></div>
         <div class="profile-stat"><span>World rank</span><strong id="profile-rank">—</strong></div>
       </div>
+      <section class="profile-badges" id="profile-badges" hidden>
+        <p class="social-eyebrow">Badge collection</p>
+        <div class="profile-badges-grid" id="profile-badges-grid"></div>
+      </section>
+      <section class="profile-recent" id="profile-recent" hidden>
+        <p class="social-eyebrow">Recently played</p>
+        <div class="profile-recent-grid" id="profile-recent-grid"></div>
+      </section>
     </section>
     <p class="social-status" id="profile-feedback" role="status"></p>
   </main>

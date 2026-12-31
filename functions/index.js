@@ -66,12 +66,15 @@ async function ensureProfile(uid, email, username, requestedVisibility, requeste
     ]);
     const profile = userSnapshot.data() || {};
     const now = Timestamp.now();
-    const profileVisibility = profile.profileVisibility
-      || (requestedVisibility === "public" ? "public" : "private");
-    const allowFriendRequests = typeof profile.allowFriendRequests === "boolean"
-      ? profile.allowFriendRequests
-      : (typeof requestedAllowFriendRequests === "boolean"
-        ? requestedAllowFriendRequests
+    const profileVisibility = requestedVisibility === "public" || requestedVisibility === "private"
+      ? requestedVisibility
+      : (profile.profileVisibility === "public" || profile.profileVisibility === "private"
+        ? profile.profileVisibility
+        : "private");
+    const allowFriendRequests = typeof requestedAllowFriendRequests === "boolean"
+      ? requestedAllowFriendRequests
+      : (typeof profile.allowFriendRequests === "boolean"
+        ? profile.allowFriendRequests
         : profileVisibility === "public");
     const profileData = {
       email: email || profile.email || "",
