@@ -343,7 +343,7 @@ async function acceptRequest(request) {
       transaction.set(requesterFriendRef, {
         friendUid: activeUser.uid,
         friendUsername: accountUsername,
-        requestId: activeUser.uid,
+        requestId: request.senderUid,
         createdAt: serverTimestamp()
       });
       transaction.set(recipientFriendRef, {
@@ -447,7 +447,7 @@ async function openConversation(friend) {
           transaction.set(reciprocalFriendRef, {
             friendUid: activeUser.uid,
             friendUsername: accountUsername,
-            requestId: activeUser.uid,
+            requestId: friend.friendUid,
             createdAt: serverTimestamp()
           });
         }

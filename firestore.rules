@@ -49,10 +49,10 @@ service cloud.firestore {
 
     function hasAcceptedFriendRequest(recipientUid, senderUid) {
       let requestPath = /databases/$(database)/documents/communityFriendRequests/$(recipientUid)/items/$(senderUid);
-      return existsAfter(requestPath)
-        && getAfter(requestPath).data.senderUid == senderUid
-        && getAfter(requestPath).data.recipientUid == recipientUid
-        && getAfter(requestPath).data.status == 'accepted';
+      return exists(requestPath)
+        && get(requestPath).data.senderUid == senderUid
+        && get(requestPath).data.recipientUid == recipientUid
+        && get(requestPath).data.status == 'accepted';
     }
 
     function haveAcceptedFriendship(uid, friendUid) {

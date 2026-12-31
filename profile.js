@@ -41,20 +41,20 @@ function addAction(label, href) {
 }
 
 function renderBadges(activityCount) {
-  const activity = Math.max(0, Number(activityCount) || 0);
+  const score = Math.max(0, Number(activityCount) || 0);
   const badges = [
-    ['Rookie', '/rookie-badge.png', 5],
-    ['Beginner', '/beginner-badge.png', 10],
-    ['Experienced', '/experienced-badge.png', 20],
-    ['Expert', '/expert-badge.png', 50],
-    ['Master', '/master-badge.png', 100],
-    ['Mythic', '/mythic-badge.png', 200],
-    ['Top Player', '/top-player.jpg', 150]
+    ['Rookie', '/rookie-badge.png', 50],
+    ['Beginner', '/beginner-badge.png', 100],
+    ['Experienced', '/experienced-badge.png', 200],
+    ['Expert', '/expert-badge.png', 500],
+    ['Master', '/master-badge.png', 1000],
+    ['Mythic', '/mythic-badge.png', 1500],
+    ['Top Player', '/top-player.jpg', 2000]
   ];
   const grid = document.getElementById('profile-badges-grid');
   grid.replaceChildren();
   badges.forEach(([name, image, threshold]) => {
-    const earned = activity >= threshold;
+    const earned = score >= threshold;
     const card = document.createElement('button');
     card.type = 'button';
     card.className = `profile-badge${earned ? '' : ' locked'}`;
@@ -64,11 +64,11 @@ function renderBadges(activityCount) {
     img.alt = `${name} badge`;
     img.loading = 'lazy';
     card.append(img, Object.assign(document.createElement('small'), {
-      textContent: earned ? name : `${name} - ${threshold}`
+      textContent: earned ? `${name} - ${threshold} PleyZ` : `${name} - ${threshold} PleyZ`
     }));
     card.addEventListener('click', () => {
       if (!earned) {
-        setStatusText(`${name} unlocks after ${threshold} play sessions.`);
+        setStatusText(`${name} unlocks at ${threshold} PleyZ Score.`);
         return;
       }
       void shareBadge(name);
@@ -94,13 +94,14 @@ async function shareBadge(name) {
   }
 }
 
-function renderTier(games) {
-  const activity = Math.max(0, Number(games) || 0);
-  const tier = activity >= 200 ? 'Mythic'
-    : activity >= 100 ? 'Master'
-    : activity >= 50 ? 'Expert'
-    : activity >= 20 ? 'Experienced'
-    : activity >= 10 ? 'Beginner'
+function renderTier(score) {
+  const activity = Math.max(0, Number(score) || 0);
+  const tier = activity >= 2000 ? 'Top Player'
+    : activity >= 1500 ? 'Mythic'
+    : activity >= 1000 ? 'Master'
+    : activity >= 500 ? 'Expert'
+    : activity >= 200 ? 'Experienced'
+    : activity >= 100 ? 'Beginner'
     : 'Rookie';
   document.getElementById('profile-tier').textContent = tier;
 }
@@ -295,8 +296,8 @@ async function showProfile() {
   document.getElementById('profile-games').textContent = formatNumber(games);
   identity.hidden = false;
   stats.hidden = false;
-  renderTier(games);
-  renderBadges(games);
+  renderTier(score);
+  renderBadges(score);
   renderRecentGames(name);
   showStatus('');
 
