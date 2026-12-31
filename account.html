@@ -101,8 +101,8 @@
             <h2>Community profile</h2>
             <label for="profile-visibility">Profile visibility
               <select id="profile-visibility">
-                <option value="private">Private — hide my username on my profile</option>
                 <option value="public">Public — show my username on my profile</option>
+                <option value="private">Private — hide my username on my profile</option>
               </select>
             </label>
             <label id="private-requests-setting" for="allow-private-requests">
@@ -201,10 +201,31 @@
           batch.update(userRef, { profileVisibility, allowFriendRequests });
         }
         const lookupRef = doc(db, 'communityUsernameLookup', usernameKey);
-        const lookupSnapshot = await getDoc(lookupRef);
-        if (lookupSnapshot.exists() && lookupSnapshot.data().uid === activeUser.uid) {
-          batch.update(lookupRef, { allowFriendRequests, updatedAt: serverTimestamp() });
-        }
+        batch.set(lookupRef, {
+          uid: activeUser.uid,
+          allowFriendRequests,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        const profileRef = doc(db, 'communityProfiles', activeUser.uid);
+        batch.set(profileRef, {
+          uid: activeUser.uid,
+          username: profileVisibility === 'public' ? username : '',
+          profileVisibility,
+          allowFriendRequests,
+          pleyzScore: Math.max(
+            0,
+            Number(profileData.pleyzScore) || 0,
+            Number(profileData.score) || 0,
+            Number(profileData.points) || 0
+          ),
+          gamesPlayed: Math.max(
+            0,
+            Number(profileData.gamesPlayed) || 0,
+            Number(profileData.games) || 0
+          ),
+          joinedAt: profileData.createdAt || serverTimestamp(),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
         await batch.commit();
         localStorage.setItem(`pleyz_profile_visibility_${activeUser.uid}`, profileVisibility);
         localStorage.setItem(`pleyz_friend_requests_${activeUser.uid}`, String(allowFriendRequests));
@@ -270,7 +291,7 @@
         try {
           await ensurePlayerProfile({
             username: legacyUsername,
-            profileVisibility: profileData.profileVisibility || 'private',
+            profileVisibility: profileData.profileVisibility || 'public',
             allowFriendRequests: profileData.allowFriendRequests === true
           });
         } catch (syncError) {
@@ -283,7 +304,7 @@
           document.getElementById('account-name').textContent = resolvedUsername;
           document.getElementById('account-avatar').textContent = resolvedUsername.slice(0, 2).toUpperCase();
           localStorage.setItem('nikunj_current_username', resolvedUsername);
-          visibilitySelect.value = data.profileVisibility || 'private';
+          visibilitySelect.value = data.profileVisibility || 'public';
           requestSelect.value = data.allowFriendRequests === true ? 'yes' : 'no';
           requestSetting.hidden = visibilitySelect.value !== 'private';
           document.getElementById('account-score').textContent = number(Math.max(0, Number(data.pleyzScore) || 0, Number(data.score) || 0, Number(data.points) || 0));
@@ -292,6 +313,7 @@
         } else {
           const savedVisibility = localStorage.getItem(`pleyz_profile_visibility_${user.uid}`);
           const savedRequests = localStorage.getItem(`pleyz_friend_requests_${user.uid}`);
+          if (!savedVisibility) visibilitySelect.value = 'public';
           if (savedVisibility === 'public' || savedVisibility === 'private') {
             visibilitySelect.value = savedVisibility;
           }

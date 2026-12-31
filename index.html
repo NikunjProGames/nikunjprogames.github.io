@@ -2041,8 +2041,8 @@
     <div class="form-group" id="signup-privacy-group" style="display:none;">
       <label for="auth-profile-visibility">Profile visibility</label>
       <select id="auth-profile-visibility">
-        <option value="private" selected>Private — hide my username on my profile</option>
-        <option value="public">Public — show my username on my profile</option>
+        <option value="public" selected>Public — show my username on my profile</option>
+        <option value="private">Private — hide my username on my profile</option>
       </select>
       <label id="private-friend-requests-option" class="auth-remember-label" for="auth-private-friend-requests">
         <input type="checkbox" id="auth-private-friend-requests" />
@@ -2147,7 +2147,7 @@
     };
     window.firebaseSignup = async (
       email, password, usernameOverride = null, rememberMe = true,
-      profileVisibility = 'private', allowFriendRequests = false
+      profileVisibility = 'public', allowFriendRequests = true
     ) => {
       await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
       window.pendingSignupProfile = { profileVisibility, allowFriendRequests };

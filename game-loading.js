@@ -313,7 +313,7 @@
           pleyzScore: score,
           gamesPlayed,
           lastPlayed: now,
-          profileVisibility: profile.profileVisibility || 'private',
+          profileVisibility: profile.profileVisibility || 'public',
           allowFriendRequests: profile.allowFriendRequests === true
         };
         if (profile.moodSurveyRewardAt) updatedProfile.moodSurveyRewardAt = profile.moodSurveyRewardAt;

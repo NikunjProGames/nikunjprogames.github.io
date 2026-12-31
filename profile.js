@@ -169,7 +169,7 @@ async function showProfile() {
       );
       await ensure({
         username: String(savedUsername).trim().slice(0, 40),
-        profileVisibility: existingUser?.profileVisibility || 'private',
+        profileVisibility: existingUser?.profileVisibility || 'public',
         allowFriendRequests: existingUser?.allowFriendRequests === true
       });
       userSnapshot = await getDoc(doc(db, 'users', targetUid));
@@ -196,7 +196,7 @@ async function showProfile() {
         ).trim().slice(0, 40);
         const localScore = Number(localStorage.getItem(`nikunj_pleyz_${localUsername}`) || 0);
         const localGames = Number(localStorage.getItem(`nikunj_games_${localUsername}`) || 0);
-        const visibility = localStorage.getItem(`pleyz_profile_visibility_${targetUid}`) || 'private';
+        const visibility = localStorage.getItem(`pleyz_profile_visibility_${targetUid}`) || 'public';
         const localRequests = localStorage.getItem(`pleyz_friend_requests_${targetUid}`) === 'true';
         profile = {
           uid: targetUid,
@@ -215,7 +215,7 @@ async function showProfile() {
       profile = {
         uid: targetUid,
         username: legacy.username || legacy.displayName || legacy.name || '',
-        profileVisibility: legacy.profileVisibility || (isOwn ? 'private' : 'public'),
+        profileVisibility: legacy.profileVisibility || (isOwn ? 'public' : 'public'),
         allowFriendRequests: legacy.allowFriendRequests === true,
         pleyzScore: legacy.pleyzScore ?? legacy.score ?? legacy.points ?? 0,
         gamesPlayed: legacy.gamesPlayed ?? legacy.games ?? 0,

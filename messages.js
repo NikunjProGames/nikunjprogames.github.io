@@ -623,7 +623,7 @@ try {
         getFunctions(app, 'asia-southeast1'), 'ensurePlayerProfile'
       )({
         username: profile.username || fallbackUsername,
-        profileVisibility: profile.profileVisibility || 'private',
+        profileVisibility: profile.profileVisibility || 'public',
         allowFriendRequests: profile.allowFriendRequests === true
       });
     } catch (syncError) {

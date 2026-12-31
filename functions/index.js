@@ -70,7 +70,7 @@ async function ensureProfile(uid, email, username, requestedVisibility, requeste
       ? requestedVisibility
       : (profile.profileVisibility === "public" || profile.profileVisibility === "private"
         ? profile.profileVisibility
-        : "private");
+        : "public");
     const allowFriendRequests = typeof requestedAllowFriendRequests === "boolean"
       ? requestedAllowFriendRequests
       : (typeof profile.allowFriendRequests === "boolean"
