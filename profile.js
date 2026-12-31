@@ -150,8 +150,15 @@ async function showProfile() {
   }
   const isOwn = viewer?.uid === targetUid;
   const profileRef = doc(db, 'communityProfiles', targetUid);
-  let userSnapshot = await getDoc(doc(db, 'users', targetUid));
   let leaderboardSnapshot = await getDoc(doc(db, 'leaderboard', targetUid));
+  let userSnapshot = { exists: () => false, data: () => ({}) };
+  if (isOwn) {
+    try {
+      userSnapshot = await getDoc(doc(db, 'users', targetUid));
+    } catch (error) {
+      console.warn('Could not read the owner-only PleyZ user document:', error);
+    }
+  }
   if (isOwn) {
     const existingUser = userSnapshot.exists() ? userSnapshot.data() : null;
     const existingLeaderboard = leaderboardSnapshot.exists() ? leaderboardSnapshot.data() : null;
@@ -172,7 +179,11 @@ async function showProfile() {
         profileVisibility: existingUser?.profileVisibility || 'public',
         allowFriendRequests: existingUser?.allowFriendRequests === true
       });
-      userSnapshot = await getDoc(doc(db, 'users', targetUid));
+      try {
+        userSnapshot = await getDoc(doc(db, 'users', targetUid));
+      } catch (error) {
+        console.warn('Could not reload PleyZ user profile:', error);
+      }
       leaderboardSnapshot = await getDoc(doc(db, 'leaderboard', targetUid));
     } catch (syncError) {
       console.warn('Could not sync PleyZ own profile:', syncError);

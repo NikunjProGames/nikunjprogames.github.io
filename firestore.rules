@@ -55,6 +55,12 @@ service cloud.firestore {
         && getAfter(requestPath).data.status == 'accepted';
     }
 
+    function haveAcceptedFriendship(uid, friendUid) {
+      return areCommunityFriends(uid, friendUid)
+        || hasAcceptedFriendRequest(uid, friendUid)
+        || hasAcceptedFriendRequest(friendUid, uid);
+    }
+
     function validFriendRequest(data, recipientUid, senderUid) {
       let recipientProfilePath = /databases/$(database)/documents/users/$(recipientUid);
       let senderProfilePath = /databases/$(database)/documents/users/$(senderUid);
@@ -124,7 +130,7 @@ service cloud.firestore {
         && data.participants[0] < data.participants[1]
         && conversationId == data.participants[0] + '_' + data.participants[1]
         && request.auth.uid in data.participants
-        && areCommunityFriends(data.participants[0], data.participants[1])
+        && haveAcceptedFriendship(data.participants[0], data.participants[1])
         && !isCommunityBlocked(data.participants[0], data.participants[1])
         && !isCommunityBlocked(data.participants[1], data.participants[0])
         && data.createdAt == request.time
@@ -135,7 +141,7 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.uid in data.participants
         && data.participants.size() == 2
-        && areCommunityFriends(data.participants[0], data.participants[1])
+        && haveAcceptedFriendship(data.participants[0], data.participants[1])
         && !isCommunityBlocked(data.participants[0], data.participants[1])
         && !isCommunityBlocked(data.participants[1], data.participants[0]);
     }
