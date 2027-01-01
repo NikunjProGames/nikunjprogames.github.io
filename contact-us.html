@@ -98,7 +98,8 @@
     <p class="eyebrow">We're here to help</p>
     <h1>Contact PleyZ</h1>
     <p>Use this form for general questions, copyright concerns, game removal requests, account or privacy requests, technical problems, or another inquiry. To submit a game, visit <a href="/developers.html">For Developers</a>.</p>
-    <p>For copyright concerns, describe the content and the rights you own or are authorized to enforce. Messages are sent securely through PleyZ's mail delivery service.</p>
+    <p>For copyright concerns, describe the content and the rights you own or are authorized to enforce. Messages are stored securely in PleyZ's private Firestore inbox and can also be copied into an email.</p>
+    <p>Email copy: <a href="mailto:pleyzgithub@gmail.com">pleyzgithub@gmail.com</a>. This address is available for direct email if you also need a copy outside PleyZ.</p>
     <form data-contact-form data-secure-mail-form action="/contact-us.html" method="POST">
       <input type="hidden" name="formType" value="contact">
       <input type="hidden" name="_subject" value="New PleyZ contact message">
@@ -127,6 +128,7 @@
         <textarea id="contact-message" name="Message" maxlength="5000" required></textarea>
       </label>
       <p data-submit-status role="status" aria-live="polite"></p>
+      <a id="contact-email-copy" hidden href="mailto:pleyzgithub@gmail.com">Open email copy</a>
       <button type="submit">Send message</button>
     </form>
   </main>
@@ -146,6 +148,7 @@
     const db = getFirestore(app);
     const form = document.querySelector('[data-contact-form]');
     const status = form.querySelector('[data-submit-status]');
+    const emailCopy = document.getElementById('contact-email-copy');
 
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -164,8 +167,12 @@
           message: form.querySelector('[name="Message"]').value.trim(),
           createdAt: serverTimestamp()
         });
+        const contactEmail = form.querySelector('[name="Contact Email"]').value.trim();
+        const message = form.querySelector('[name="Message"]').value.trim();
+        emailCopy.href = `mailto:pleyzgithub@gmail.com?subject=${encodeURIComponent(`PleyZ contact: ${topic}`)}&body=${encodeURIComponent(`Name: ${name}\nEmail: ${contactEmail}\nTopic: ${topic}\n\n${message}`)}`;
+        emailCopy.hidden = false;
         form.reset();
-        status.textContent = 'Saved in PleyZ’s private Firestore inbox. It is not sent as email.';
+        status.textContent = 'Saved in PleyZ’s private Firestore inbox. For an email copy, use pleyzgithub@gmail.com.';
       } catch (error) {
         status.textContent = error.message || 'The message could not be sent. Please try again.';
       } finally {

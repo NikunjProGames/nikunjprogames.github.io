@@ -196,7 +196,7 @@ async function showProfile() {
         || 'public';
       const allowFriendRequests = typeof existingUser?.allowFriendRequests === 'boolean'
         ? existingUser.allowFriendRequests
-        : localStorage.getItem(`pleyz_friend_requests_${targetUid}`) === 'true';
+        : (profileVisibility === 'public');
       const batchProfile = {
         uid: targetUid,
         username: profileVisibility === 'public' ? savedUsername : '',
@@ -248,7 +248,7 @@ async function showProfile() {
         const localScore = Number(localStorage.getItem(`nikunj_pleyz_${localUsername}`) || 0);
         const localGames = Number(localStorage.getItem(`nikunj_games_${localUsername}`) || 0);
         const visibility = localStorage.getItem(`pleyz_profile_visibility_${targetUid}`) || 'public';
-        const localRequests = localStorage.getItem(`pleyz_friend_requests_${targetUid}`) === 'true';
+        const localRequests = visibility === 'public';
         profile = {
           uid: targetUid,
           username: localUsername,
@@ -267,7 +267,7 @@ async function showProfile() {
         uid: targetUid,
         username: legacy.username || legacy.displayName || legacy.name || '',
         profileVisibility: legacy.profileVisibility || (isOwn ? 'public' : 'public'),
-        allowFriendRequests: legacy.allowFriendRequests === true,
+        allowFriendRequests: legacy.allowFriendRequests !== false,
         pleyzScore: legacy.pleyzScore ?? legacy.score ?? legacy.points ?? 0,
         gamesPlayed: legacy.gamesPlayed ?? legacy.games ?? 0,
         joinedAt: legacy.createdAt || null

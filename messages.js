@@ -239,11 +239,12 @@ async function sendFriendRequest(event) {
         ));
         if (!legacyMatches.empty) {
           const legacy = legacyMatches.docs[0];
-          let allowFriendRequests = false;
+          let allowFriendRequests = true;
           try {
             const publicProfile = await getDoc(doc(db, 'communityProfiles', legacy.id));
             allowFriendRequests = publicProfile.exists()
-              && publicProfile.data().allowFriendRequests === true;
+              ? publicProfile.data().allowFriendRequests !== false
+              : true;
           } catch (profileError) {
             console.warn('Could not read PleyZ friend-request preference:', profileError);
           }
@@ -629,7 +630,9 @@ try {
       )({
         username: profile.username || fallbackUsername,
         profileVisibility: profile.profileVisibility || 'public',
-        allowFriendRequests: profile.allowFriendRequests === true
+        allowFriendRequests: typeof profile.allowFriendRequests === 'boolean'
+          ? profile.allowFriendRequests
+          : (profile.profileVisibility || 'public') === 'public'
       });
     } catch (syncError) {
       console.warn('PleyZ profile sync will continue from existing account data:', syncError);

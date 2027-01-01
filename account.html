@@ -385,7 +385,9 @@
           await ensurePlayerProfile({
             username: legacyUsername,
             profileVisibility: profileData.profileVisibility || 'public',
-            allowFriendRequests: profileData.allowFriendRequests === true
+            allowFriendRequests: typeof profileData.allowFriendRequests === 'boolean'
+              ? profileData.allowFriendRequests
+              : (profileData.profileVisibility || 'public') === 'public'
           });
         } catch (syncError) {
           console.warn('Cloud profile sync is temporarily unavailable:', syncError);
@@ -426,7 +428,9 @@
           if (savedVisibility === 'public' || savedVisibility === 'private') {
             visibilitySelect.value = savedVisibility;
           }
-          if (savedRequests === 'true' || savedRequests === 'false') {
+          if (!savedVisibility && !savedRequests) {
+            requestSelect.value = 'yes';
+          } else if (savedRequests === 'true' || savedRequests === 'false') {
             requestSelect.value = savedRequests === 'true' ? 'yes' : 'no';
           }
           requestSetting.hidden = visibilitySelect.value !== 'private';
