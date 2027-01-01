@@ -101,6 +101,8 @@ service cloud.firestore {
     }
 
     function validFriendship(data, uid, friendUid) {
+      let requestPath = /databases/$(database)/documents/communityFriendRequests/$(uid)/items/$(friendUid);
+      let reverseRequestPath = /databases/$(database)/documents/communityFriendRequests/$(friendUid)/items/$(uid);
       return request.auth != null
         && (request.auth.uid == uid || request.auth.uid == friendUid)
         && data.keys().hasOnly(['friendUid', 'friendUsername', 'requestId', 'createdAt'])
@@ -113,9 +115,15 @@ service cloud.firestore {
         && data.createdAt == request.time
         && (
           request.auth.uid == uid
-            && hasAcceptedFriendRequest(uid, friendUid)
+            && existsAfter(requestPath)
+            && getAfter(requestPath).data.senderUid == friendUid
+            && getAfter(requestPath).data.recipientUid == uid
+            && getAfter(requestPath).data.status == 'accepted'
           || request.auth.uid == friendUid
-            && hasAcceptedFriendRequest(friendUid, uid)
+            && existsAfter(reverseRequestPath)
+            && getAfter(reverseRequestPath).data.senderUid == uid
+            && getAfter(reverseRequestPath).data.recipientUid == friendUid
+            && getAfter(reverseRequestPath).data.status == 'accepted'
         );
     }
 

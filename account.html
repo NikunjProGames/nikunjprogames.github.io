@@ -46,6 +46,26 @@
     .metric { min-height: 126px; display: flex; flex-direction: column; justify-content: space-between; padding: 1rem; border-left: 2px solid var(--violet); background: linear-gradient(110deg, rgba(163,76,255,.09), rgba(66,217,255,.035)); }
     .metric span { color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
     .metric strong { font: 700 1.65rem 'Orbitron', sans-serif; }
+    .account-badges { grid-column: 1 / -1; }
+    .account-badges-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); gap:12px; }
+    .account-badge { display:grid; place-items:center; gap:7px; min-height:128px; padding:10px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.025); color:var(--text); cursor:pointer; }
+    .account-badge img { width:76px; height:76px; object-fit:contain; }
+    .account-badge small { color:var(--muted); text-align:center; }
+    .account-badge.locked { filter:grayscale(1); opacity:.45; }
+    .account-badge-progress { display:block; width:100%; height:5px; overflow:hidden; border-radius:99px; background:#ffffff18; }
+    .account-badge-progress i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,var(--cyan),var(--violet)); }
+    .badge-award-dialog { width:min(440px,calc(100vw - 32px)); overflow:hidden; padding:34px 28px 28px; border:1px solid rgba(66,217,255,.4); border-radius:22px; background:radial-gradient(circle at 50% 25%,#30205a,#10152a 62%,#090911); color:var(--text); text-align:center; box-shadow:0 24px 90px #000d,0 0 38px #62e2ff24; }
+    .badge-award-dialog::backdrop { background:rgba(3,4,10,.78); backdrop-filter:blur(8px); }
+    .badge-award-dialog[open] { animation:badge-dialog-in .34s cubic-bezier(.2,.75,.25,1); }
+    .badge-award-dialog img { position:relative; z-index:1; width:160px; height:160px; object-fit:contain; filter:drop-shadow(0 14px 18px #0009); animation:badge-spin-reveal 1.25s cubic-bezier(.2,.75,.25,1) both,badge-float 2.8s 1.25s ease-in-out infinite; }
+    .badge-award-dialog h2 { margin:8px 0 6px; font:700 clamp(1.25rem,5vw,1.8rem)'Orbitron',sans-serif; }
+    .badge-award-dialog p { margin:8px 0 16px; color:var(--muted); }
+    .badge-award-close { position:absolute; z-index:3; top:10px; right:10px; width:36px; min-height:36px; padding:0; border:1px solid var(--line); border-radius:50%; background:#11121d; color:var(--text); cursor:pointer; }
+    .badge-award-glow { position:absolute; width:220px;height:220px;left:50%;top:20px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,#62e2ff55,transparent 68%);animation:badge-pulse 1.8s ease-in-out infinite; }
+    @keyframes badge-dialog-in{from{opacity:0;transform:scale(.82) translateY(18px)}to{opacity:1;transform:scale(1) translateY(0)}}
+    @keyframes badge-spin-reveal{0%{opacity:0;transform:perspective(600px) rotateY(-540deg) scale(.35)}100%{opacity:1;transform:perspective(600px) rotateY(0) scale(1)}}
+    @keyframes badge-float{50%{transform:translateY(-8px) rotateZ(2deg)}}
+    @keyframes badge-pulse{50%{opacity:.55;transform:translateX(-50%) scale(1.12)}}
     .survey-entry-button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; margin-top: .35rem; padding: .55rem .9rem; border: 1px solid rgba(66,217,255,.42); border-radius: 10px; background: linear-gradient(125deg, rgba(48,131,198,.7), rgba(103,70,173,.76)); color: var(--text); font-weight: 700; text-decoration: none; }
     .survey-entry-button:hover, .survey-entry-button:focus-visible { border-color: var(--cyan); }
     .account-note { margin-top: 1rem; color: var(--muted); font-size: .9rem; line-height: 1.45; }
@@ -128,6 +148,11 @@
           <p class="account-note">The optional survey matches moods to 20 games. Its 75-point reward is available once every 14 days; eligibility is checked when you start.</p>
           <p class="account-note">Your leaderboard position is available on the <a class="text-link" href="/#leaderboard">PleyZ leaderboard</a>.</p>
         </section>
+        <section class="account-section account-badges" aria-labelledby="badges-heading">
+          <h2 id="badges-heading">Your badge collection</h2>
+          <div class="account-badges-grid" id="account-badges-grid"></div>
+          <p class="account-note"><a class="text-link" id="account-profile-link" href="/profile.html">Open your full player profile</a></p>
+        </section>
       </div>
       <p class="status" id="account-status" role="status">Checking your account...</p>
     </main>
@@ -139,6 +164,14 @@
       <span>© 2026 PleyZ</span>
     </footer>
   </div>
+  <dialog class="badge-award-dialog" id="account-badge-dialog" aria-labelledby="account-badge-title">
+    <button class="badge-award-close" id="account-badge-close" type="button" aria-label="Close badge award">×</button>
+    <div class="badge-award-glow"></div>
+    <img id="account-badge-image" src="" alt="">
+    <p class="eyebrow">Badge unlocked</p>
+    <h2 id="account-badge-title">You earned a badge</h2>
+    <p id="account-badge-copy"></p>
+  </dialog>
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js';
     import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js';
@@ -164,6 +197,62 @@
     const requestSetting = document.getElementById('private-requests-setting');
     const settingsStatus = document.getElementById('profile-settings-status');
     let activeUser;
+
+    const accountBadges = [
+      ['Rookie', '/rookie-badge.png', 50],
+      ['Beginner', '/beginner-badge.png', 100],
+      ['Experienced', '/experienced-badge.png', 200],
+      ['Expert', '/expert-badge.png', 500],
+      ['Master', '/master-badge.png', 1000],
+      ['Mythic', '/mythic-badge.png', 1500],
+      ['Top Player', '/top-player.jpg', 2000]
+    ];
+
+    function showAccountBadge(name, image, threshold) {
+      document.getElementById('account-badge-image').src = image;
+      document.getElementById('account-badge-image').alt = `${name} badge`;
+      document.getElementById('account-badge-title').textContent = name;
+      document.getElementById('account-badge-copy').textContent =
+        `${threshold.toLocaleString()} PleyZ Score badge`;
+      const dialog = document.getElementById('account-badge-dialog');
+      if (!dialog.open) dialog.showModal();
+    }
+
+    function renderAccountBadges(score) {
+      const grid = document.getElementById('account-badges-grid');
+      grid.replaceChildren();
+      accountBadges.forEach(([name, image, threshold]) => {
+        const earned = score >= threshold;
+        const progress = earned ? 100 : Math.min(100, Math.floor(score / threshold * 100));
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `account-badge${earned ? '' : ' locked'}`;
+        card.setAttribute('aria-label', `${earned ? 'View' : 'Locked'} ${name} badge`);
+        const img = document.createElement('img');
+        img.src = image;
+        img.alt = `${name} badge`;
+        img.loading = 'lazy';
+        card.append(img, Object.assign(document.createElement('small'), {
+          textContent: `${name} - ${threshold} PleyZ`
+        }));
+        const bar = document.createElement('span');
+        bar.className = 'account-badge-progress';
+        bar.innerHTML = `<i style="width:${progress}%"></i>`;
+        card.append(bar);
+        card.addEventListener('click', () => {
+          if (!earned) {
+            settingsStatus.textContent = `${name} unlocks at ${threshold} PleyZ Score.`;
+            return;
+          }
+          showAccountBadge(name, image, threshold);
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    document.getElementById('account-badge-close').addEventListener('click', () => {
+      document.getElementById('account-badge-dialog').close();
+    });
 
     visibilitySelect.addEventListener('change', () => {
       requestSetting.hidden = visibilitySelect.value !== 'private';
@@ -264,6 +353,8 @@
         return;
       }
       activeUser = user;
+      document.getElementById('account-profile-link').href =
+        `/profile.html?uid=${encodeURIComponent(user.uid)}`;
       document.getElementById('account-signed-out').hidden = true;
       status.hidden = true;
       document.getElementById('account-content').hidden = false;
@@ -275,6 +366,8 @@
       document.getElementById('account-verification').textContent = user.emailVerified ? 'Email verified' : 'Email not verified';
       document.getElementById('account-score').textContent = number(localStorage.getItem(`nikunj_pleyz_${username}`));
       document.getElementById('account-games').textContent = number(localStorage.getItem(`nikunj_games_${username}`));
+      let accountScore = Math.max(0, Number(localStorage.getItem(`nikunj_pleyz_${username}`)) || 0);
+      renderAccountBadges(accountScore);
       try {
         let snapshot = await getDoc(doc(db, 'users', user.uid));
         const profileData = snapshot.data() || {};
@@ -309,6 +402,22 @@
           requestSetting.hidden = visibilitySelect.value !== 'private';
           document.getElementById('account-score').textContent = number(Math.max(0, Number(data.pleyzScore) || 0, Number(data.score) || 0, Number(data.points) || 0));
           document.getElementById('account-games').textContent = number(Math.max(0, Number(data.gamesPlayed) || 0, Number(data.games) || 0));
+          accountScore = Math.max(0,
+            Number(data.pleyzScore) || 0,
+            Number(data.score) || 0,
+            Number(data.points) || 0);
+          renderAccountBadges(accountScore);
+          const seenKey = `pleyz_seen_badges_${user.uid}`;
+          let seen = [];
+          try { seen = JSON.parse(localStorage.getItem(seenKey) || '[]'); } catch {}
+          const earned = accountBadges.filter(([, , threshold]) => accountScore >= threshold);
+          const unseen = earned.find(([badgeName]) => !seen.includes(badgeName));
+          if (unseen) {
+            showAccountBadge(unseen[0], unseen[1], unseen[2]);
+            localStorage.setItem(seenKey, JSON.stringify([
+              ...new Set([...seen, ...earned.map(([badgeName]) => badgeName)])
+            ]));
+          }
           document.getElementById('account-sync-status').textContent = 'Cloud profile synced.';
         } else {
           const savedVisibility = localStorage.getItem(`pleyz_profile_visibility_${user.uid}`);

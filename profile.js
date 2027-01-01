@@ -40,7 +40,21 @@ function addAction(label, href) {
   document.getElementById('profile-actions').appendChild(link);
 }
 
-function renderBadges(activityCount) {
+function showBadgeAward(name, image, threshold, isOwn) {
+  const dialog = document.getElementById('badge-award-dialog');
+  if (!dialog) return;
+  document.getElementById('badge-award-image').src = image;
+  document.getElementById('badge-award-image').alt = `${name} badge`;
+  document.getElementById('badge-award-title').textContent = name;
+  document.getElementById('badge-award-copy').textContent =
+    `${threshold.toLocaleString()} PleyZ Score badge`;
+  const share = document.getElementById('badge-award-share');
+  share.hidden = !isOwn;
+  share.onclick = () => void shareBadge(name);
+  if (!dialog.open) dialog.showModal();
+}
+
+function renderBadges(activityCount, isOwn) {
   const score = Math.max(0, Number(activityCount) || 0);
   const badges = [
     ['Rookie', '/rookie-badge.png', 50],
@@ -59,7 +73,7 @@ function renderBadges(activityCount) {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = `profile-badge${earned ? '' : ' locked'}`;
-    card.setAttribute('aria-label', `${earned ? 'Share' : 'Locked'} ${name} badge`);
+    card.setAttribute('aria-label', `${earned ? (isOwn ? 'View and share' : 'View') : 'Locked'} ${name} badge`);
     const img = document.createElement('img');
     img.src = image;
     img.alt = `${name} badge`;
@@ -76,7 +90,7 @@ function renderBadges(activityCount) {
         setStatusText(`${name} unlocks at ${threshold} PleyZ Score.`);
         return;
       }
-      void shareBadge(name);
+      showBadgeAward(name, image, threshold, isOwn);
     });
     grid.appendChild(card);
   });
@@ -302,9 +316,29 @@ async function showProfile() {
   identity.hidden = false;
   stats.hidden = false;
   renderTier(score);
-  renderBadges(score);
+  renderBadges(score, isOwn);
   renderRecentGames(name);
   showStatus('');
+  if (isOwn) {
+    const earned = [
+      ['Rookie', '/rookie-badge.png', 50],
+      ['Beginner', '/beginner-badge.png', 100],
+      ['Experienced', '/experienced-badge.png', 200],
+      ['Expert', '/expert-badge.png', 500],
+      ['Master', '/master-badge.png', 1000],
+      ['Mythic', '/mythic-badge.png', 1500],
+      ['Top Player', '/top-player.jpg', 2000]
+    ].filter(([, , threshold]) => score >= threshold);
+    const previousKey = `pleyz_seen_badges_${targetUid}`;
+    let seen = [];
+    try { seen = JSON.parse(localStorage.getItem(previousKey) || '[]'); } catch {}
+    const unseen = earned.find(([badgeName]) => !seen.includes(badgeName));
+    if (unseen) {
+      showBadgeAward(unseen[0], unseen[1], unseen[2], true);
+      const nextSeen = [...new Set([...seen, ...earned.map(([badgeName]) => badgeName)])];
+      localStorage.setItem(previousKey, JSON.stringify(nextSeen));
+    }
+  }
 
   try {
     const higherScores = await getCountFromServer(query(
@@ -358,6 +392,10 @@ async function showProfile() {
 function setStatusText(message) {
   feedback.textContent = message;
 }
+
+document.getElementById('badge-award-close')?.addEventListener('click', () => {
+  document.getElementById('badge-award-dialog')?.close();
+});
 
 showProfile().catch(error => {
   console.error('Could not load player profile:', error);
