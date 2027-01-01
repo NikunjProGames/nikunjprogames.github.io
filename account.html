@@ -97,6 +97,7 @@
         <a href="/">Home</a>
         <a href="/messages.html">Messages</a>
         <a href="/#leaderboard">Leaderboard</a>
+        <a id="manager-inbox-link" href="/manager.html" hidden>Manager Inbox</a>
       </nav>
     </header>
     <main>
@@ -353,6 +354,12 @@
         return;
       }
       activeUser = user;
+      const managerInboxLink = document.getElementById('manager-inbox-link');
+      const managerEmails = new Set(['nikunjlui@gmail.com', 'nikunjprogames@gmail.com']);
+      managerInboxLink.hidden = !(
+        user.emailVerified
+        && managerEmails.has(String(user.email || '').toLowerCase())
+      );
       document.getElementById('account-profile-link').href =
         `/profile.html?uid=${encodeURIComponent(user.uid)}`;
       document.getElementById('account-signed-out').hidden = true;

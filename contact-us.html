@@ -134,7 +134,7 @@
   </main>
   <script type="module">
     import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js';
-    import { getFirestore, collection, addDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
+    import { getFirestore, collection, addDoc, doc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
 
     const firebaseConfig = {
       apiKey: 'AIzaSyAZeHHIF2uOS-K5s6kZEffx-itN6xyxFk8',
@@ -160,13 +160,26 @@
       submitButton.disabled = true;
       status.textContent = 'Sending securely...';
       try {
-        await addDoc(collection(db, 'contactMessages'), {
+        const contactRef = await addDoc(collection(db, 'contactMessages'), {
           topic,
           name,
           email: form.querySelector('[name="Contact Email"]').value.trim(),
           message: form.querySelector('[name="Message"]').value.trim(),
           createdAt: serverTimestamp()
         });
+        try {
+          await setDoc(doc(db, 'managerNotifications', `contact-${contactRef.id}`), {
+            kind: 'contact',
+            referenceId: contactRef.id,
+            title: `New contact: ${topic}`,
+            detail: `${name} — ${form.querySelector('[name="Contact Email"]').value.trim()}`,
+            status: 'open',
+            readAt: null,
+            createdAt: serverTimestamp()
+          });
+        } catch (notificationError) {
+          console.warn('PleyZ manager notification could not be created:', notificationError);
+        }
         const contactEmail = form.querySelector('[name="Contact Email"]').value.trim();
         const message = form.querySelector('[name="Message"]').value.trim();
         emailCopy.href = `mailto:pleyzgithub@gmail.com?subject=${encodeURIComponent(`PleyZ contact: ${topic}`)}&body=${encodeURIComponent(`Name: ${name}\nEmail: ${contactEmail}\nTopic: ${topic}\n\n${message}`)}`;

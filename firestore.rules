@@ -6,6 +6,15 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
+    function isManager() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'nikunjlui@gmail.com',
+          'nikunjprogames@gmail.com'
+        ];
+    }
+
     function validScoreData(data) {
       return data.keys().hasOnly([
         'email', 'username', 'createdAt', 'pleyzScore', 'gamesPlayed', 'lastPlayed',
@@ -476,7 +485,17 @@ service cloud.firestore {
     }
 
     match /contactMessages/{messageId} {
-      allow get, list, update, delete: if false;
+      allow get: if isManager();
+      allow list: if isManager()
+        && request.query.limit != null
+        && request.query.limit <= 100;
+      allow update: if isManager()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'readAt', 'updatedAt'])
+        && request.resource.data.status in ['open', 'resolved']
+        && (!('readAt' in request.resource.data) || request.resource.data.readAt is timestamp)
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+      allow delete: if isManager();
       allow create: if request.resource.data.keys().hasOnly([
           'topic', 'name', 'email', 'message', 'createdAt'
         ])
@@ -495,6 +514,37 @@ service cloud.firestore {
         && request.resource.data.message is string
         && request.resource.data.message.size() > 0
         && request.resource.data.message.size() <= 5000
+        && request.resource.data.createdAt == request.time;
+    }
+
+    match /managerNotifications/{notificationId} {
+      allow get: if isManager();
+      allow list: if isManager()
+        && request.query.limit != null
+        && request.query.limit <= 100;
+      allow update: if isManager()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'readAt', 'updatedAt'])
+        && request.resource.data.status in ['open', 'resolved']
+        && (!('readAt' in request.resource.data) || request.resource.data.readAt is timestamp)
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+      allow delete: if isManager();
+      allow create: if request.resource.data.keys().hasOnly([
+          'kind', 'referenceId', 'title', 'detail', 'status', 'readAt', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'kind', 'referenceId', 'title', 'detail', 'status', 'readAt', 'createdAt'
+        ])
+        && request.resource.data.kind in ['contact', 'report']
+        && request.resource.data.referenceId is string
+        && request.resource.data.referenceId.size() > 0
+        && request.resource.data.referenceId.size() <= 128
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 160
+        && request.resource.data.detail is string
+        && request.resource.data.detail.size() <= 500
+        && request.resource.data.status == 'open'
+        && request.resource.data.readAt == null
         && request.resource.data.createdAt == request.time;
     }
 
@@ -1013,19 +1063,27 @@ service cloud.firestore {
         && validCommunityMessage(request.resource.data, request.auth.uid, gameId, messageId)
         && request.resource.data.createdAt == request.time
         && chatRateLimitMatches(request.auth.uid, gameId, messageId);
-      allow update: if request.auth != null
-        && request.auth.token.firebase.sign_in_provider != 'anonymous'
-        && validGameId(gameId)
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['reportCount', 'moderationStatus'])
-        && request.resource.data.reportCount == oldCommunityReportCount(resource.data) + 1
-        && request.resource.data.reportCount <= 4
-        && request.resource.data.moderationStatus
-          == (request.resource.data.reportCount >= 4 ? 'hiddenPendingReview' : 'visible')
-        && existsAfter(/databases/$(database)/documents/gameCommunityReports/$(request.auth.uid + '_' + messageId))
-        && getAfter(/databases/$(database)/documents/gameCommunityReports/$(request.auth.uid + '_' + messageId)).data.reporterUid == request.auth.uid
-        && getAfter(/databases/$(database)/documents/gameCommunityReports/$(request.auth.uid + '_' + messageId)).data.gameId == gameId
-        && getAfter(/databases/$(database)/documents/gameCommunityReports/$(request.auth.uid + '_' + messageId)).data.messageId == messageId;
+      allow update: if (
+          isManager()
+          && validGameId(gameId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['moderationStatus'])
+          && request.resource.data.moderationStatus in ['visible', 'hiddenPendingReview']
+        ) || (
+          request.auth != null
+          && request.auth.token.firebase.sign_in_provider != 'anonymous'
+          && validGameId(gameId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['reportCount', 'moderationStatus'])
+          && request.resource.data.reportCount == oldCommunityReportCount(resource.data) + 1
+          && request.resource.data.reportCount <= 4
+          && request.resource.data.moderationStatus
+            == (request.resource.data.reportCount >= 4 ? 'hiddenPendingReview' : 'visible')
+          && existsAfter(/databases/$(database)/documents/gameCommunityReports/$(request.auth.uid + '_' + messageId))
+          && getAfter(/databases/$(database)/documents/gameCommunityReports/$(request.auth.uid + '_' + messageId)).data.reporterUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/gameCommunityReports/$(request.auth.uid + '_' + messageId)).data.gameId == gameId
+          && getAfter(/databases/$(database)/documents/gameCommunityReports/$(request.auth.uid + '_' + messageId)).data.messageId == messageId
+        );
       allow delete: if false;
     }
 
@@ -1064,7 +1122,11 @@ service cloud.firestore {
 
     match /gameCommunityReports/{reportId} {
       allow create: if validCommunityReport(request.resource.data, reportId);
-      allow read, update, delete: if false;
+      allow get: if isManager();
+      allow list: if isManager()
+        && request.query.limit != null
+        && request.query.limit <= 100;
+      allow update, delete: if isManager();
     }
 
     match /{document=**} {

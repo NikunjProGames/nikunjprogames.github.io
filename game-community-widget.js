@@ -592,6 +592,7 @@ function renderChatMessages(snapshot, container, currentUid, gameId, services, s
           const { doc, runTransaction, serverTimestamp } = services.firestoreModule;
           const messageRef = doc(services.db, 'gameChats', gameId, 'messages', message.id);
           const reportRef = doc(services.db, 'gameCommunityReports', `${currentUid}_${message.id}`);
+          const managerNotificationRef = doc(services.db, 'managerNotifications', `report-${currentUid}_${message.id}`);
           const hidden = await runTransaction(services.db, async transaction => {
             const [messageSnapshot, reportSnapshot] = await Promise.all([
               transaction.get(messageRef),
@@ -617,6 +618,15 @@ function renderChatMessages(snapshot, container, currentUid, gameId, services, s
             transaction.update(messageRef, {
               reportCount,
               moderationStatus: reportCount >= 4 ? 'hiddenPendingReview' : 'visible'
+            });
+            transaction.set(managerNotificationRef, {
+              kind: 'report',
+              referenceId: `${currentUid}_${message.id}`,
+              title: `Community report: ${reportDetails.reason}`,
+              detail: `${gameId} / ${message.id} — ${reportDetails.detail || 'No additional detail'}`,
+              status: 'open',
+              readAt: null,
+              createdAt: serverTimestamp()
             });
             return reportCount >= 4;
           });

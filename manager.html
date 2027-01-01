@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>PleyZ Manager Inbox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/social.css">
+  <style>
+    .manager-shell { width:min(1180px,calc(100% - 32px)); margin:auto; padding:28px 0 50px; }
+    .manager-grid { display:grid; grid-template-columns:300px minmax(0,1fr); gap:16px; }
+    .manager-panel { border:1px solid #62e2ff38; border-radius:16px; background:#12162a; box-shadow:0 18px 55px #0007; }
+    .manager-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+    .manager-list { max-height:72vh; overflow:auto; padding:10px; }
+    .manager-item { width:100%; display:grid; gap:5px; margin-bottom:8px; padding:12px; border:1px solid #ffffff18; border-radius:11px; background:#ffffff07; color:#f5f7ff; text-align:left; cursor:pointer; }
+    .manager-item[aria-current="true"], .manager-item:hover { border-color:#62e2ff88; background:#62e2ff12; }
+    .manager-item small { color:#bdc6dc; }
+    .manager-detail { min-height:420px; padding:20px; }
+    .manager-detail pre { white-space:pre-wrap; overflow-wrap:anywhere; color:#e9edff; line-height:1.6; }
+    .manager-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+    .manager-status { color:#b9c2da; }
+    @media(max-width:760px){ .manager-grid{grid-template-columns:1fr}.manager-list{max-height:none}.manager-detail{min-height:300px} }
+  </style>
+</head>
+<body class="social-page">
+  <main class="manager-shell">
+    <header class="manager-head">
+      <div><p class="social-eyebrow">PleyZ private administration</p><h1 class="social-title">Manager Inbox</h1></div>
+      <a class="social-button" href="/">Back to PleyZ</a>
+    </header>
+    <p class="manager-status" id="manager-status">Checking manager access…</p>
+    <div class="manager-grid" id="manager-grid" hidden>
+      <aside class="manager-panel">
+        <nav class="messages-tabs" aria-label="Manager inbox types" style="padding:10px">
+          <button type="button" id="manager-tab-notifications" aria-selected="true">Notifications</button>
+          <button type="button" id="manager-tab-contacts" aria-selected="false">Messages</button>
+          <button type="button" id="manager-tab-reports" aria-selected="false">Reports</button>
+        </nav>
+        <div class="manager-list" id="manager-list"></div>
+      </aside>
+      <section class="manager-panel manager-detail" id="manager-detail">
+        <p class="social-empty">Select an inbox item.</p>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/manager.js"></script>
+  <script src="/site-shell.js" defer></script>
+</body>
+</html>
