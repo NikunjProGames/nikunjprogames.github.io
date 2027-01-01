@@ -11,7 +11,9 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.auth.token.email in [
           'nikunjlui@gmail.com',
-          'nikunjprogames@gmail.com'
+          'nikunjprogames@gmail.com',
+          'proestese@gmail.com',
+          'nikunjhjjjlui@gmail.com'
         ];
     }
 

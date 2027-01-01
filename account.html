@@ -355,7 +355,12 @@
       }
       activeUser = user;
       const managerInboxLink = document.getElementById('manager-inbox-link');
-      const managerEmails = new Set(['nikunjlui@gmail.com', 'nikunjprogames@gmail.com']);
+      const managerEmails = new Set([
+        'nikunjlui@gmail.com',
+        'nikunjprogames@gmail.com',
+        'proestese@gmail.com',
+        'nikunjhjjjlui@gmail.com'
+      ]);
       managerInboxLink.hidden = !(
         user.emailVerified
         && managerEmails.has(String(user.email || '').toLowerCase())

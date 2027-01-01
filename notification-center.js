@@ -165,7 +165,12 @@
       managerNotifications = [];
       const email = user?.email?.toLowerCase() || '';
       const isManager = user?.emailVerified === true
-        && ['nikunjlui@gmail.com', 'nikunjprogames@gmail.com'].includes(email);
+        && [
+          'nikunjlui@gmail.com',
+          'nikunjprogames@gmail.com',
+          'proestese@gmail.com',
+          'nikunjhjjjlui@gmail.com'
+        ].includes(email);
       if (!isManager) {
         renderFeed();
         return;

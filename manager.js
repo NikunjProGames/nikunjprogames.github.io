@@ -5,7 +5,12 @@ import {
   orderBy, query, serverTimestamp, updateDoc
 } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
 
-const MANAGER_EMAILS = new Set(['nikunjlui@gmail.com', 'nikunjprogames@gmail.com']);
+const MANAGER_EMAILS = new Set([
+  'nikunjlui@gmail.com',
+  'nikunjprogames@gmail.com',
+  'proestese@gmail.com',
+  'nikunjhjjjlui@gmail.com'
+]);
 const config = {
   apiKey: 'AIzaSyAZeHHIF2uOS-K5s6kZEffx-itN6xyxFk8',
   authDomain: 'pleyz-dd9f8.firebaseapp.com',
