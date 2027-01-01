@@ -362,9 +362,8 @@
         'proestese@gmail.com',
         'nikunjhjjjlui@gmail.com'
       ]);
-      managerInboxLink.hidden = !(
-        user.emailVerified
-        && managerEmails.has(String(user.email || '').toLowerCase())
+      managerInboxLink.hidden = !managerEmails.has(
+        String(user.email || '').toLowerCase()
       );
       document.getElementById('account-profile-link').href =
         `/profile.html?uid=${encodeURIComponent(user.uid)}`;
