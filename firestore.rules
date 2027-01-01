@@ -103,6 +103,7 @@ service cloud.firestore {
     function validFriendship(data, uid, friendUid) {
       let requestPath = /databases/$(database)/documents/communityFriendRequests/$(uid)/items/$(friendUid);
       let reverseRequestPath = /databases/$(database)/documents/communityFriendRequests/$(friendUid)/items/$(uid);
+      let reciprocalFriendPath = /databases/$(database)/documents/communityFriends/$(friendUid)/items/$(uid);
       return request.auth != null
         && (request.auth.uid == uid || request.auth.uid == friendUid)
         && data.keys().hasOnly(['friendUid', 'friendUsername', 'requestId', 'createdAt'])
@@ -114,7 +115,10 @@ service cloud.firestore {
         && validCommunityAlias(data.friendUsername)
         && data.createdAt == request.time
         && (
-          request.auth.uid == uid
+          existsAfter(reciprocalFriendPath)
+            && getAfter(reciprocalFriendPath).data.friendUid == uid
+            && validCommunityAlias(getAfter(reciprocalFriendPath).data.friendUsername)
+          || request.auth.uid == uid
             && existsAfter(requestPath)
             && getAfter(requestPath).data.senderUid == friendUid
             && getAfter(requestPath).data.recipientUid == uid
@@ -149,7 +153,6 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.uid in data.participants
         && data.participants.size() == 2
-        && haveAcceptedFriendship(data.participants[0], data.participants[1])
         && !isCommunityBlocked(data.participants[0], data.participants[1])
         && !isCommunityBlocked(data.participants[1], data.participants[0]);
     }
