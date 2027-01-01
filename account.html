@@ -400,7 +400,9 @@
           document.getElementById('account-avatar').textContent = resolvedUsername.slice(0, 2).toUpperCase();
           localStorage.setItem('nikunj_current_username', resolvedUsername);
           visibilitySelect.value = data.profileVisibility || 'public';
-          requestSelect.value = data.allowFriendRequests === true ? 'yes' : 'no';
+          requestSelect.value = typeof data.allowFriendRequests === 'boolean'
+            ? (data.allowFriendRequests ? 'yes' : 'no')
+            : ((data.profileVisibility || 'public') === 'public' ? 'yes' : 'no');
           requestSetting.hidden = visibilitySelect.value !== 'private';
           document.getElementById('account-score').textContent = number(Math.max(0, Number(data.pleyzScore) || 0, Number(data.score) || 0, Number(data.points) || 0));
           document.getElementById('account-games').textContent = number(Math.max(0, Number(data.gamesPlayed) || 0, Number(data.games) || 0));
