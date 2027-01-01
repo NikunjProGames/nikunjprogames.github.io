@@ -165,7 +165,7 @@
           createdAt: serverTimestamp()
         });
         form.reset();
-        status.textContent = 'Your message was sent. The PleyZ team will review it.';
+        status.textContent = 'Saved in PleyZ’s private Firestore inbox. It is not sent as email.';
       } catch (error) {
         status.textContent = error.message || 'The message could not be sent. Please try again.';
       } finally {
