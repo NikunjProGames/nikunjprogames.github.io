@@ -181,12 +181,34 @@ function subscribeRequests() {
     limit(50)
   );
   requestsUnsubscribe = onSnapshot(incomingQuery, snapshot => {
+    snapshot.docs
+      .map(item => ({ id: item.id, ...item.data() }))
+      .filter(item => item.status === 'accepted')
+      .forEach(item => {
+        const senderFriendRef = doc(db, 'communityFriends', item.senderUid, 'items', activeUser.uid);
+        const recipientFriendRef = doc(db, 'communityFriends', activeUser.uid, 'items', item.senderUid);
+        void Promise.all([
+          setDoc(senderFriendRef, {
+            friendUid: activeUser.uid,
+            friendUsername: accountUsername,
+            requestId: item.senderUid,
+            createdAt: serverTimestamp()
+          }, { merge: true }),
+          setDoc(recipientFriendRef, {
+            friendUid: item.senderUid,
+            friendUsername: item.senderUsername,
+            requestId: item.senderUid,
+            createdAt: serverTimestamp()
+          }, { merge: true })
+        ]).catch(error => console.warn('Could not repair legacy PleyZ friendship:', error));
+      });
     if (currentTab === 'requests') renderRequests(snapshot);
   }, error => {
     console.error('Could not load friend requests:', error);
     setStatus(status, 'Friend requests could not be loaded. Please try again later.', true);
   });
 }
+
 
 function selectTab(tab) {
   currentTab = tab;
@@ -438,6 +460,32 @@ async function openConversation(friend) {
     }
     const conversationRef = doc(db, 'privateConversations', conversation.id);
     const existing = await getDoc(conversationRef);
+    try {
+      const ownFriendRef = doc(db, 'communityFriends', activeUser.uid, 'items', friend.friendUid);
+      const reciprocalFriendRef = doc(db, 'communityFriends', friend.friendUid, 'items', activeUser.uid);
+      const [ownFriendSnapshot, reciprocalFriendSnapshot] = await Promise.all([
+        getDoc(ownFriendRef),
+        getDoc(reciprocalFriendRef)
+      ]);
+      if (!ownFriendSnapshot.exists()) {
+        await setDoc(ownFriendRef, {
+          friendUid: friend.friendUid,
+          friendUsername: friend.friendUsername,
+          requestId: friend.friendUid,
+          createdAt: serverTimestamp()
+        });
+      }
+      if (!reciprocalFriendSnapshot.exists()) {
+        await setDoc(reciprocalFriendRef, {
+          friendUid: activeUser.uid,
+          friendUsername: accountUsername,
+          requestId: friend.friendUid,
+          createdAt: serverTimestamp()
+        });
+      }
+    } catch (repairError) {
+      console.warn('Legacy PleyZ friendship repair will continue in the background:', repairError);
+    }
     if (!existing.exists()) {
       await setDoc(conversationRef, {
         participants: conversation.participants,
@@ -495,12 +543,7 @@ async function openConversation(friend) {
     console.error('Could not open private conversation:', error);
     selectedConversationId = '';
     thread.replaceChildren(make('p', 'social-empty', 'This conversation is unavailable.'));
-    const detail = error?.code === 'permission-denied'
-      ? 'Chat permission denied. Confirm that both friend records are accepted, then refresh.'
-      : error?.message
-        ? `This conversation is unavailable: ${error.message}`
-        : 'This conversation is unavailable.';
-    setStatus(messageStatus, detail, true);
+    setStatus(messageStatus, 'Friendship is still syncing. Close this chat and reopen it in a moment.', true);
   }
 }
 

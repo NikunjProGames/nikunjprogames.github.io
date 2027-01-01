@@ -138,6 +138,8 @@ service cloud.firestore {
             && getAfter(reverseRequestPath).data.senderUid == uid
             && getAfter(reverseRequestPath).data.recipientUid == friendUid
             && getAfter(reverseRequestPath).data.status == 'accepted'
+          || hasLegacyFriendRecord(uid, friendUid)
+          || hasLegacyFriendRecord(friendUid, uid)
           || hasAcceptedFriendRequest(uid, friendUid)
           || hasAcceptedFriendRequest(friendUid, uid)
         );
