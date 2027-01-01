@@ -85,8 +85,8 @@ service cloud.firestore {
         && exists(recipientProfilePath)
         && get(recipientProfilePath).data.allowFriendRequests == true
         && data.status == 'pending'
-        && data.createdAt == request.time
-        && data.updatedAt == request.time;
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
     function validFriendRequestNotification(data, recipientUid, notificationId) {
@@ -141,8 +141,8 @@ service cloud.firestore {
         && haveAcceptedFriendship(data.participants[0], data.participants[1])
         && !isCommunityBlocked(data.participants[0], data.participants[1])
         && !isCommunityBlocked(data.participants[1], data.participants[0])
-        && data.createdAt == request.time
-        && data.updatedAt == request.time;
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
     function canReadPrivateConversation(data) {

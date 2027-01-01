@@ -494,7 +494,12 @@ async function openConversation(friend) {
     console.error('Could not open private conversation:', error);
     selectedConversationId = '';
     thread.replaceChildren(make('p', 'social-empty', 'This conversation is unavailable.'));
-    setStatus(messageStatus, 'This conversation is unavailable.', true);
+    const detail = error?.code === 'permission-denied'
+      ? 'Chat permission denied. Confirm that both friend records are accepted, then refresh.'
+      : error?.message
+        ? `This conversation is unavailable: ${error.message}`
+        : 'This conversation is unavailable.';
+    setStatus(messageStatus, detail, true);
   }
 }
 
