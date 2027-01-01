@@ -26,3 +26,5 @@ playwright-report/
 *.sqlite
 *.sqlite3
 *.secret
+manager.html
+manager.js

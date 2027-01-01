@@ -16,8 +16,6 @@
   };
   let preferencesNeedSync = true;
   let communityNotifications = [];
-  let managerNotifications = [];
-  let managerUnsubscribe;
   let verifiedUid = '';
   let authListenerAttached = false;
   let communityUnsubscribe;
@@ -88,8 +86,7 @@
   function renderBellCount() {
     const count = bell.querySelector('#pleyz-notification-count');
     const unreadCommunity = communityNotifications.filter(notification => !notification.readAt).length;
-    const unreadManager = managerNotifications.filter(notification => !notification.readAt).length;
-    const unread = unreadCommunity + unreadManager;
+    const unread = unreadCommunity;
     count.textContent = unread > 9 ? '9+' : String(unread);
     count.hidden = unread === 0;
   }
@@ -98,22 +95,6 @@
     const feed = panel.querySelector('#pleyz-notification-feed');
     feed.replaceChildren();
     let visibleCount = 0;
-    if (managerNotifications.length) {
-      feed.appendChild(createElement('h3', 'pleyz-notification-section', 'Manager inbox'));
-      managerNotifications.forEach(notification => {
-        const link = createElement(
-          'a',
-          `pleyz-notification-item${notification.readAt ? '' : ' unread'}`
-        );
-        link.href = '/manager.html';
-        link.append(
-          createElement('strong', '', notification.title || 'PleyZ manager update'),
-          createElement('small', '', notification.detail || 'Open the manager inbox.')
-        );
-        feed.appendChild(link);
-        visibleCount += 1;
-      });
-    }
     if (communityNotifications.length) {
       feed.appendChild(createElement('h3', 'pleyz-notification-section', 'Community activity'));
       communityNotifications.forEach(notification => {
@@ -157,46 +138,6 @@
       return url.origin === location.origin ? `${url.pathname}${url.search}${url.hash}` : '';
     } catch {
       return '';
-    }
-
-    async function listenManagerNotifications(user) {
-      managerUnsubscribe?.();
-      managerUnsubscribe = undefined;
-      managerNotifications = [];
-      const email = user?.email?.toLowerCase() || '';
-      const isManager = user?.emailVerified === true
-        && [
-          'nikunjlui@gmail.com',
-          'nikunjprogames@gmail.com',
-          'proestese@gmail.com',
-          'nikunjhjjjlui@gmail.com'
-        ].includes(email);
-      if (!isManager) {
-        renderFeed();
-        return;
-      }
-      try {
-        const [sdk, firestoreSdk] = await Promise.all([
-          loadAuth(),
-          import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js')
-        ]);
-        const database = firestoreSdk.getFirestore(sdk.app);
-        const managerQuery = firestoreSdk.query(
-          firestoreSdk.collection(database, 'managerNotifications'),
-          firestoreSdk.orderBy('createdAt', 'desc'),
-          firestoreSdk.limit(30)
-        );
-        managerUnsubscribe = firestoreSdk.onSnapshot(managerQuery, snapshot => {
-          managerNotifications = snapshot.docs
-            .map(document => ({ id: document.id, ...document.data() }))
-            .filter(notification => ['contact', 'report'].includes(notification.kind));
-          renderFeed();
-        }, error => {
-          console.error('Could not load manager notifications:', error);
-        });
-      } catch (error) {
-        console.error('Could not subscribe to manager notifications:', error);
-      }
     }
   }
 
@@ -317,7 +258,6 @@
         sdk.authSdk.onAuthStateChanged(sdk.auth, user => {
           verifiedUid = user?.uid || '';
           void listenCommunityNotifications(verifiedUid);
-          void listenManagerNotifications(user);
           renderFeed();
           renderBellCount();
         }, error => {
@@ -333,7 +273,6 @@
       await sdk.auth.authStateReady();
       verifiedUid = sdk.auth.currentUser?.uid || '';
       await listenCommunityNotifications(verifiedUid);
-      await listenManagerNotifications(sdk.auth.currentUser);
     } catch (error) {
       verifiedUid = '';
       panel.querySelector('#pleyz-notification-status').textContent =
