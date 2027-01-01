@@ -207,6 +207,8 @@ function selectTab(tab) {
 async function sendFriendRequest(event) {
   try {
     event?.preventDefault();
+    setStatus(requestStatus, 'Friend requests and private chats are coming soon.');
+    return;
     const username = document.getElementById('friend-username').value.trim();
     const requestedUid = new URLSearchParams(location.search).get('uid');
     if (!requestedUid && !/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$/.test(username)) {
@@ -380,6 +382,8 @@ function conversationIdFor(uid) {
 
 async function openConversation(friend) {
   if (friend.friendUid === activeUser.uid) return;
+  setStatus(messageStatus, 'Private chats are coming soon.');
+  return;
   messagesUnsubscribe?.();
   selectedFriend = { uid: friend.friendUid, username: friend.friendUsername };
   const conversation = conversationIdFor(friend.friendUid);

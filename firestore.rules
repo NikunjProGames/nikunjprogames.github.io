@@ -61,6 +61,12 @@ service cloud.firestore {
         || hasAcceptedFriendRequest(friendUid, uid);
     }
 
+    function hasLegacyFriendRecord(uid, friendUid) {
+      let friendPath = /databases/$(database)/documents/communityFriends/$(uid)/items/$(friendUid);
+      return exists(friendPath)
+        && get(friendPath).data.friendUid == friendUid;
+    }
+
     function validFriendRequest(data, recipientUid, senderUid) {
       let recipientProfilePath = /databases/$(database)/documents/users/$(recipientUid);
       let senderProfilePath = /databases/$(database)/documents/users/$(senderUid);
@@ -142,7 +148,11 @@ service cloud.firestore {
         && data.participants[0] < data.participants[1]
         && conversationId == data.participants[0] + '_' + data.participants[1]
         && request.auth.uid in data.participants
-        && haveAcceptedFriendship(data.participants[0], data.participants[1])
+        && (
+          haveAcceptedFriendship(data.participants[0], data.participants[1])
+          || hasLegacyFriendRecord(data.participants[0], data.participants[1])
+          || hasLegacyFriendRecord(data.participants[1], data.participants[0])
+        )
         && !isCommunityBlocked(data.participants[0], data.participants[1])
         && !isCommunityBlocked(data.participants[1], data.participants[0])
         && data.createdAt is timestamp
@@ -467,6 +477,29 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update: if false;
       allow delete: if owns(uid) && resource.data.blockedUid == blockedUid;
+    }
+
+    match /contactMessages/{messageId} {
+      allow get, list, update, delete: if false;
+      allow create: if request.resource.data.keys().hasOnly([
+          'topic', 'name', 'email', 'message', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'topic', 'name', 'email', 'message', 'createdAt'
+        ])
+        && request.resource.data.topic is string
+        && request.resource.data.topic.size() > 0
+        && request.resource.data.topic.size() <= 40
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 0
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 5000
+        && request.resource.data.createdAt == request.time;
     }
 
     match /privateConversations/{conversationId} {

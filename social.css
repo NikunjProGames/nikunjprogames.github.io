@@ -52,6 +52,9 @@
 .social-avatar.large { width: 76px; font-size: 1.2rem; }
 .social-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .social-top .social-button { text-decoration: none; }
+.chat-coming-soon { display:flex; align-items:center; gap:12px; margin-bottom:14px; padding:14px 16px; border:1px solid #62e2ff55; border-radius:14px; background:linear-gradient(110deg,#1c3155b8,#3d1f68ad); box-shadow:0 10px 30px #62e2ff12,inset 0 1px 0 #ffffff12; }
+.chat-coming-soon strong { color:#e9faff; font:700 .86rem 'Orbitron',sans-serif; }
+.chat-coming-soon span { color:var(--social-muted); }
 .messages-layout { display: grid; grid-template-columns: clamp(280px, 26vw, 390px) minmax(0, 1fr); height: min(820px, calc(100dvh - 150px)); min-height: 520px; overflow: hidden; }
 .messages-sidebar { display: flex; min-width: 0; flex-direction: column; border-right: 1px solid var(--social-line); }
 .messages-sidebar-head { display: grid; gap: 12px; padding: 18px; border-bottom: 1px solid var(--social-line); }

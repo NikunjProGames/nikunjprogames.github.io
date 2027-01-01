@@ -59,11 +59,11 @@ function renderBadges(activityCount, isOwn) {
   const badges = [
     ['Rookie', '/rookie-badge.png', 50],
     ['Beginner', '/beginner-badge.png', 100],
-    ['Experienced', '/experienced-badge.png', 200],
+    ['Experienced', '/experienced-badge.png', 250],
     ['Expert', '/expert-badge.png', 500],
     ['Master', '/master-badge.png', 1000],
-    ['Mythic', '/mythic-badge.png', 1500],
-    ['Top Player', '/top-player.jpg', 2000]
+    ['Mythic', '/mythic-badge.png', 2000],
+    ['Top Player', '/top-player.jpg', 5000]
   ];
   const grid = document.getElementById('profile-badges-grid');
   grid.replaceChildren();
@@ -115,11 +115,11 @@ async function shareBadge(name) {
 
 function renderTier(score) {
   const activity = Math.max(0, Number(score) || 0);
-  const tier = activity >= 2000 ? 'Top Player'
-    : activity >= 1500 ? 'Mythic'
+  const tier = activity >= 5000 ? 'Top Player'
+    : activity >= 2000 ? 'Mythic'
     : activity >= 1000 ? 'Master'
     : activity >= 500 ? 'Expert'
-    : activity >= 200 ? 'Experienced'
+    : activity >= 250 ? 'Experienced'
     : activity >= 100 ? 'Beginner'
     : 'Rookie';
   document.getElementById('profile-tier').textContent = tier;
@@ -323,11 +323,11 @@ async function showProfile() {
     const earned = [
       ['Rookie', '/rookie-badge.png', 50],
       ['Beginner', '/beginner-badge.png', 100],
-      ['Experienced', '/experienced-badge.png', 200],
+      ['Experienced', '/experienced-badge.png', 250],
       ['Expert', '/expert-badge.png', 500],
       ['Master', '/master-badge.png', 1000],
-      ['Mythic', '/mythic-badge.png', 1500],
-      ['Top Player', '/top-player.jpg', 2000]
+      ['Mythic', '/mythic-badge.png', 2000],
+      ['Top Player', '/top-player.jpg', 5000]
     ].filter(([, , threshold]) => score >= threshold);
     const previousKey = `pleyz_seen_badges_${targetUid}`;
     let seen = [];
