@@ -1731,6 +1731,8 @@
   </button>
 </nav>
 
+<div class="mobile-notification-slot" id="mobile-notification-slot" aria-label="Notifications"></div>
+
 <!-- ============================================================
      MOOD DISCOVERY
 ============================================================ -->
@@ -2229,7 +2231,7 @@ window.firebaseFetchLeaderboard = async () => {
   };
   statusRow('Loading leaderboard...');
 
-  const buildRow = (rank, name, score, games, isYou = false) => {
+  const buildRow = (rank, name, score, games, uid = '', isYou = false) => {
     const tr = document.createElement('tr');
     if (!isYou && rank <= 3) tr.className = `rank-${rank}`;
     if (isYou) tr.className = 'you';
@@ -2248,7 +2250,17 @@ window.firebaseFetchLeaderboard = async () => {
     rankIcon.innerHTML = icon;
     rankCell.appendChild(rankIcon);
     const nameCell = document.createElement('td');
-    nameCell.textContent = name;
+    if (uid) {
+      const profileLink = document.createElement('a');
+      profileLink.href = `/profile.html?uid=${encodeURIComponent(uid)}`;
+      profileLink.textContent = name;
+      profileLink.style.cssText = 'color:inherit;text-decoration:none;font-weight:700;';
+      profileLink.addEventListener('mouseenter', () => { profileLink.style.textDecoration = 'underline'; });
+      profileLink.addEventListener('mouseleave', () => { profileLink.style.textDecoration = 'none'; });
+      nameCell.appendChild(profileLink);
+    } else {
+      nameCell.textContent = name;
+    }
     const scoreCell = document.createElement('td');
     scoreCell.className = 'score-cell';
     scoreCell.textContent = Number(score || 0).toLocaleString();
@@ -2287,7 +2299,14 @@ window.firebaseFetchLeaderboard = async () => {
     const currentUid = window.firebaseAuth?.currentUser?.uid;
     const fragment = document.createDocumentFragment();
     entries.forEach((entry, index) => {
-      fragment.appendChild(buildRow(index + 1, String(entry.username || 'Player'), entry.pleyzScore, entry.gamesPlayed, entry.uid === currentUid));
+      fragment.appendChild(buildRow(
+        index + 1,
+        String(entry.username || 'Player'),
+        entry.pleyzScore,
+        entry.gamesPlayed,
+        String(entry.uid || ''),
+        entry.uid === currentUid
+      ));
     });
     tbody.replaceChildren(fragment);
   } catch (err) {
@@ -2658,6 +2677,7 @@ setTimeout(() => {
   .game-name { margin: 0; font-size: 0.82rem; line-height: 1.25; }
   .cat-badge { border: 0; background: transparent; padding: 0; font-size: 0.56rem; opacity: 0.8; }
   .mobile-bottom-nav { display: none; }
+  .mobile-notification-slot { display: none; }
 
   @media (max-width: 768px) {
     body { padding-bottom: 76px; }
@@ -2678,6 +2698,7 @@ setTimeout(() => {
     .game-name { font-size: 0.8rem; line-height: 1.25; }
     .game-badges { min-height: 1rem; }
     .mobile-bottom-nav { position: fixed; display: flex; left: 0; right: 0; bottom: 0; z-index: 1100; justify-content: space-around; gap: 0.2rem; padding: 0.45rem 0.4rem calc(0.45rem + env(safe-area-inset-bottom)); background: rgba(10,10,17,0.94); border-top: 1px solid rgba(176,112,255,0.24); box-shadow: 0 -8px 24px rgba(0,0,0,0.22); backdrop-filter: blur(12px); }
+    .mobile-notification-slot { display: block; position: fixed; z-index: 1504; top: calc(10px + env(safe-area-inset-top)); right: 11px; }
     .mobile-nav-item { display: grid; flex: 1 1 0; place-content: center; gap: 0.24rem; min-width: 0; min-height: 48px; padding: 0.25rem 0.15rem; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--text-dim); font: 600 0.68rem 'Rajdhani', sans-serif; cursor: pointer; text-align: center; text-decoration: none; }
     .mobile-nav-item i { font-size: 1rem; }
     .mobile-nav-item.active { border-color: rgba(176,112,255,0.2); background: rgba(139,0,255,0.12); color: #ead7ff; }
@@ -3031,6 +3052,8 @@ setTimeout(() => {
     background: linear-gradient(100deg, rgba(139,0,255,0.16), rgba(0,191,255,0.12));
   }
   .leaderboard-table tbody tr:hover { background: rgba(0,191,255,0.08); }
+  .leaderboard-table td a { color: inherit; text-decoration: none; font-weight: 700; }
+  .leaderboard-table td a:hover, .leaderboard-table td a:focus-visible { color: #62e2ff; text-decoration: underline; text-underline-offset: 3px; }
   .modal-box {
     border-color: rgba(0,191,255,0.42);
     box-shadow: 0 0 34px rgba(0,191,255,0.18), 0 0 58px rgba(139,0,255,0.2);
