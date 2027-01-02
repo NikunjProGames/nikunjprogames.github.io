@@ -228,6 +228,15 @@ function renderChatMessages(snapshot, container, currentUid, gameId, db, status)
             reason: 'community-guidelines',
             createdAt: serverTimestamp()
           });
+          await setDoc(doc(db, 'managerNotifications', `report-${currentUid}_${message.id}`), {
+            kind: 'report',
+            referenceId: `${currentUid}_${message.id}`,
+            title: 'Community report',
+            detail: `${gameId} / ${message.id}`,
+            status: 'open',
+            readAt: null,
+            createdAt: serverTimestamp()
+          });
           status.textContent = 'Report recorded for review.';
         } catch (error) {
           report.disabled = false;

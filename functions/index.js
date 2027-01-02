@@ -66,12 +66,15 @@ async function ensureProfile(uid, email, username, requestedVisibility, requeste
     ]);
     const profile = userSnapshot.data() || {};
     const now = Timestamp.now();
-    const profileVisibility = profile.profileVisibility
-      || (requestedVisibility === "public" ? "public" : "private");
-    const allowFriendRequests = typeof profile.allowFriendRequests === "boolean"
-      ? profile.allowFriendRequests
-      : (typeof requestedAllowFriendRequests === "boolean"
-        ? requestedAllowFriendRequests
+    const profileVisibility = requestedVisibility === "public" || requestedVisibility === "private"
+      ? requestedVisibility
+      : (profile.profileVisibility === "public" || profile.profileVisibility === "private"
+        ? profile.profileVisibility
+        : "public");
+    const allowFriendRequests = typeof requestedAllowFriendRequests === "boolean"
+      ? requestedAllowFriendRequests
+      : (typeof profile.allowFriendRequests === "boolean"
+        ? profile.allowFriendRequests
         : profileVisibility === "public");
     const profileData = {
       email: email || profile.email || "",
@@ -143,7 +146,7 @@ exports.syncCommunityProfile = onDocumentWritten({
   if (!profile) return;
   const uid = event.params.uid;
   const username = cleanUsername(profile.username, { token: {} });
-  const profileVisibility = profile.profileVisibility === "public" ? "public" : "private";
+  const profileVisibility = profile.profileVisibility === "private" ? "private" : "public";
   const now = Timestamp.now();
   const communityProfileRef = db.collection("communityProfiles").doc(uid);
   const usernameRef = db.collection("communityUsernameLookup").doc(usernameKey(username));
@@ -153,7 +156,9 @@ exports.syncCommunityProfile = onDocumentWritten({
       uid,
       username: profileVisibility === "public" ? username : "",
       profileVisibility,
-      allowFriendRequests: profile.allowFriendRequests === true,
+      allowFriendRequests: typeof profile.allowFriendRequests === "boolean"
+        ? profile.allowFriendRequests
+        : profileVisibility === "public",
       pleyzScore: playerScore(profile),
       gamesPlayed: playerGamesPlayed(profile),
       joinedAt: profile.createdAt || now,
@@ -162,7 +167,9 @@ exports.syncCommunityProfile = onDocumentWritten({
     if (!usernameSnapshot.exists || usernameSnapshot.data().uid === uid) {
       transaction.set(usernameRef, {
         uid,
-        allowFriendRequests: profile.allowFriendRequests === true,
+        allowFriendRequests: typeof profile.allowFriendRequests === "boolean"
+          ? profile.allowFriendRequests
+          : profileVisibility === "public",
         updatedAt: now
       });
     }

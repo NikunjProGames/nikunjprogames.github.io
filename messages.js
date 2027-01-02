@@ -2,8 +2,8 @@ import { getApps, initializeApp } from 'https://www.gstatic.com/firebasejs/12.17
 import { getAuth } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-functions.js';
 import {
-  collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query,
-  runTransaction, serverTimestamp, setDoc, where
+  collection, deleteDoc, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query,
+  runTransaction, serverTimestamp, setDoc, updateDoc, where
 } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
 
 const config = {
@@ -18,6 +18,7 @@ const app = getApps().find(item => item.name === '[DEFAULT]') || initializeApp(c
 const auth = getAuth(app);
 const { getFirestore, writeBatch } = await import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js');
 const db = getFirestore(app);
+const params = new URLSearchParams(location.search);
 const status = document.getElementById('messages-status');
 const list = document.getElementById('messages-list');
 const sidebar = document.getElementById('messages-sidebar');
@@ -40,7 +41,8 @@ let selectedGame;
 let friendsUnsubscribe;
 let requestsUnsubscribe;
 let messagesUnsubscribe;
-let currentTab = new URLSearchParams(location.search).get('tab') === 'requests' ? 'requests' : 'chats';
+const tabParam = new URLSearchParams(location.search).get('tab');
+let currentTab = ['chats', 'search', 'requests'].includes(tabParam) ? tabParam : 'chats';
 
 function setStatus(element, text, isError = false) {
   element.textContent = text;
@@ -179,12 +181,34 @@ function subscribeRequests() {
     limit(50)
   );
   requestsUnsubscribe = onSnapshot(incomingQuery, snapshot => {
+    snapshot.docs
+      .map(item => ({ id: item.id, ...item.data() }))
+      .filter(item => item.status === 'accepted')
+      .forEach(item => {
+        const senderFriendRef = doc(db, 'communityFriends', item.senderUid, 'items', activeUser.uid);
+        const recipientFriendRef = doc(db, 'communityFriends', activeUser.uid, 'items', item.senderUid);
+        void Promise.all([
+          setDoc(senderFriendRef, {
+            friendUid: activeUser.uid,
+            friendUsername: accountUsername,
+            requestId: item.senderUid,
+            createdAt: serverTimestamp()
+          }, { merge: true }),
+          setDoc(recipientFriendRef, {
+            friendUid: item.senderUid,
+            friendUsername: item.senderUsername,
+            requestId: item.senderUid,
+            createdAt: serverTimestamp()
+          }, { merge: true })
+        ]).catch(error => console.warn('Could not repair legacy PleyZ friendship:', error));
+      });
     if (currentTab === 'requests') renderRequests(snapshot);
   }, error => {
     console.error('Could not load friend requests:', error);
     setStatus(status, 'Friend requests could not be loaded. Please try again later.', true);
   });
 }
+
 
 function selectTab(tab) {
   currentTab = tab;
@@ -195,6 +219,10 @@ function selectTab(tab) {
     requestsUnsubscribe?.();
     requestsUnsubscribe = undefined;
     renderFriends();
+  } else if (tab === 'search') {
+    requestsUnsubscribe?.();
+    requestsUnsubscribe = undefined;
+    list.replaceChildren(make('p', 'social-empty', 'Search for an exact PleyZ username above. Select a result to send a friend request.'));
   } else if (!requestsUnsubscribe) subscribeRequests();
 }
 
@@ -217,7 +245,46 @@ async function sendFriendRequest(event) {
     const targetRef = requestedUid
       ? doc(db, 'communityProfiles', requestedUid)
       : doc(db, 'communityUsernameLookup', username.toLocaleLowerCase('en-US'));
-    const targetSnapshot = await getDoc(targetRef);
+    let targetSnapshot;
+    try {
+      targetSnapshot = await getDoc(targetRef);
+    } catch (lookupError) {
+      console.warn('PleyZ username lookup document is unavailable:', lookupError);
+      targetSnapshot = { exists: () => false, data: () => ({}) };
+    }
+    if (!targetSnapshot.exists() && !requestedUid) {
+      try {
+        const legacyMatches = await getDocs(query(
+          collection(db, 'leaderboard'),
+          where('username', '==', username),
+          limit(1)
+        ));
+        if (!legacyMatches.empty) {
+          const legacy = legacyMatches.docs[0];
+          let allowFriendRequests = true;
+          try {
+            const publicProfile = await getDoc(doc(db, 'communityProfiles', legacy.id));
+            allowFriendRequests = publicProfile.exists()
+              ? publicProfile.data().allowFriendRequests !== false
+              : true;
+          } catch (profileError) {
+            console.warn('Could not read PleyZ friend-request preference:', profileError);
+          }
+          targetSnapshot = {
+            exists: () => true,
+            data: () => ({
+              uid: legacy.id,
+              username,
+              allowFriendRequests
+            })
+          };
+        }
+      } catch (legacyError) {
+        console.error('Could not search legacy PleyZ leaderboard profiles:', legacyError);
+        setStatus(requestStatus, 'Username search is unavailable right now. Please try again shortly.', true);
+        return;
+      }
+    }
     if (!targetSnapshot.exists()) {
       setStatus(requestStatus, requestedUid
         ? 'This player profile is not available.'
@@ -393,6 +460,32 @@ async function openConversation(friend) {
     }
     const conversationRef = doc(db, 'privateConversations', conversation.id);
     const existing = await getDoc(conversationRef);
+    try {
+      const ownFriendRef = doc(db, 'communityFriends', activeUser.uid, 'items', friend.friendUid);
+      const reciprocalFriendRef = doc(db, 'communityFriends', friend.friendUid, 'items', activeUser.uid);
+      const [ownFriendSnapshot, reciprocalFriendSnapshot] = await Promise.all([
+        getDoc(ownFriendRef),
+        getDoc(reciprocalFriendRef)
+      ]);
+      if (!ownFriendSnapshot.exists()) {
+        await setDoc(ownFriendRef, {
+          friendUid: friend.friendUid,
+          friendUsername: friend.friendUsername,
+          requestId: friend.friendUid,
+          createdAt: serverTimestamp()
+        });
+      }
+      if (!reciprocalFriendSnapshot.exists()) {
+        await setDoc(reciprocalFriendRef, {
+          friendUid: activeUser.uid,
+          friendUsername: accountUsername,
+          requestId: friend.friendUid,
+          createdAt: serverTimestamp()
+        });
+      }
+    } catch (repairError) {
+      console.warn('Legacy PleyZ friendship repair will continue in the background:', repairError);
+    }
     if (!existing.exists()) {
       await setDoc(conversationRef, {
         participants: conversation.participants,
@@ -414,6 +507,12 @@ async function openConversation(friend) {
       if (!messages.length) thread.appendChild(make('p', 'social-empty', 'Say hello and share a game to get started.'));
       messages.forEach(item => {
         const data = item.data();
+        if (data.senderUid !== activeUser.uid
+          && (!Array.isArray(data.seenBy) || !data.seenBy.includes(activeUser.uid))) {
+          void updateDoc(item.ref, {
+            seenBy: [...(Array.isArray(data.seenBy) ? data.seenBy : []), activeUser.uid]
+          }).catch(error => console.warn('Could not mark PleyZ message as seen:', error));
+        }
         const wrapper = make('article', `private-message${data.senderUid === activeUser.uid ? ' mine' : ''}`);
         const bubble = make('div', 'private-message-bubble');
         if (data.gameId) {
@@ -426,6 +525,10 @@ async function openConversation(friend) {
           const time = make('time', '', new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date));
           time.dateTime = date.toISOString();
           bubble.appendChild(time);
+        }
+        if (data.senderUid === activeUser.uid) {
+          const seen = Array.isArray(data.seenBy) && data.seenBy.includes(friend.friendUid);
+          bubble.appendChild(make('time', '', seen ? 'Seen' : 'Not seen'));
         }
         wrapper.appendChild(bubble);
         thread.appendChild(wrapper);
@@ -440,7 +543,7 @@ async function openConversation(friend) {
     console.error('Could not open private conversation:', error);
     selectedConversationId = '';
     thread.replaceChildren(make('p', 'social-empty', 'This conversation is unavailable.'));
-    setStatus(messageStatus, 'This conversation is unavailable.', true);
+    setStatus(messageStatus, 'Friendship is still syncing. Close this chat and reopen it in a moment.', true);
   }
 }
 
@@ -512,6 +615,7 @@ async function sendMessage(event) {
       senderUid: activeUser.uid,
       text,
       gameId: selectedGame ? String(selectedGame.id) : '',
+      seenBy: [activeUser.uid],
       createdAt: serverTimestamp()
     });
     messageText.value = '';
@@ -563,16 +667,22 @@ try {
       || activeUser.displayName
       || activeUser.email?.split('@')[0]
       || 'Player';
-    await httpsCallable(
-      getFunctions(app, 'asia-southeast1'), 'ensurePlayerProfile'
-    )({
-      username: profile.username || fallbackUsername,
-      profileVisibility: profile.profileVisibility || 'private',
-      allowFriendRequests: profile.allowFriendRequests === true
-    });
+    try {
+      await httpsCallable(
+        getFunctions(app, 'asia-southeast1'), 'ensurePlayerProfile'
+      )({
+        username: profile.username || fallbackUsername,
+        profileVisibility: profile.profileVisibility || 'public',
+        allowFriendRequests: typeof profile.allowFriendRequests === 'boolean'
+          ? profile.allowFriendRequests
+          : (profile.profileVisibility || 'public') === 'public'
+      });
+    } catch (syncError) {
+      console.warn('PleyZ profile sync will continue from existing account data:', syncError);
+    }
     userSnapshot = await getDoc(userRef);
-    accountUsername = userSnapshot.data()?.username || '';
-    if (!accountUsername) throw new Error('Your PleyZ account profile is still loading. Please refresh.');
+    accountUsername = userSnapshot.data()?.username || fallbackUsername;
+    if (!accountUsername) throw new Error('Your PleyZ account username could not be resolved. Sign out and in again.');
     setStatus(status, `Signed in as ${accountUsername}. Friend requests are private to you.`);
     subscribeFriends();
     selectTab(currentTab);

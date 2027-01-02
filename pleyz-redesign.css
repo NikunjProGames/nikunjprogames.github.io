@@ -280,9 +280,19 @@ body.pleyz-site-shell-active { isolation: isolate; padding: 116px 0 0 !important
 
 body.pleyz-immersive-game { padding: 116px 0 0 !important; }
 body.pleyz-immersive-game .game-header { top: 116px; left: 0; width: 100%; }
-body.pleyz-immersive-game .game-viewport { width: 100vw; height: calc(100dvh - 166px); }
+body.pleyz-immersive-game .game-viewport { width: 100vw; max-width: none; height: calc(100dvh - 116px); }
 body.pleyz-immersive-game .game-shell,
 body.pleyz-immersive-game .game-frame { min-height: 0; height: 100%; }
+
+.pleyz-friend-dock { position: fixed; z-index: 1200; right: 18px; bottom: 18px; width: min(310px, calc(100vw - 36px)); }
+.pleyz-friend-dock-toggle { width: 100%; min-height: 44px; border: 1px solid rgba(98,226,255,.5); border-radius: 14px; background: linear-gradient(135deg,#173263,#54206f); color:#fff; box-shadow:0 14px 34px #02040c88; font-weight:800; cursor:pointer; }
+.pleyz-friend-dock-panel { position:absolute; right:0; bottom:52px; width:100%; max-height:min(420px,58vh); overflow:auto; padding:12px; border:1px solid rgba(98,226,255,.34); border-radius:16px; background:rgba(9,12,29,.96); box-shadow:0 18px 50px #000c; backdrop-filter:blur(14px); }
+.pleyz-friend-dock-head { display:flex; justify-content:space-between; gap:8px; padding:4px 4px 10px; }
+.pleyz-friend-dock-head a { color:#62e2ff; }
+.pleyz-friend-dock-list { display:grid; gap:7px; color:#a9b1ca; }
+.pleyz-friend-dock-row { display:grid; gap:2px; padding:9px 10px; border:1px solid rgba(115,137,255,.18); border-radius:11px; text-decoration:none; background:#ffffff08; }
+.pleyz-friend-dock-row strong { color:#fff; }
+.pleyz-friend-dock-row small { color:#62e2ff; }
 
 body.pleyz-homepage > header:not(#pleyz-mobile-bar) {
   left: 0;

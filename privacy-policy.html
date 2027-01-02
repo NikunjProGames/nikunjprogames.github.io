@@ -19,7 +19,7 @@
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             line-height: 1.7;
-            color: #333;
+            color: #171821;
             max-width: 900px;
             margin: 0 auto;
             padding: 20px;
@@ -47,12 +47,15 @@
         }
         p {
             margin: 10px 0 16px;
+            color: #252631;
+            font-size: 1rem;
         }
         ul {
             padding-left: 24px;
         }
         li {
             margin-bottom: 9px;
+            color: #252631;
         }
         .date {
             font-style: italic;
@@ -64,7 +67,10 @@
             padding: 14px 18px;
             border-radius: 6px;
             margin: 22px 0;
+            color: #1e1233;
+            font-weight: 600;
         }
+        .notice strong { color: #5d00a8; }
         .important {
             background: #fff8e8;
             border-left: 4px solid #f0a000;
@@ -122,7 +128,7 @@
 <body>
 <div class="container">
     <h1>Privacy Policy</h1>
-    <p class="date">Last Updated: December 29, 2026</p>
+    <p class="date">Last Updated: January 1, 2027</p>
     <p>Welcome to <strong>PleyZ</strong>, operated and maintained by PleyZ. We respect your privacy and are committed to being transparent about the information that may be collected or stored when you use the PleyZ website, games, user accounts, and related features.</p>
     <div class="notice">
         <strong>In short:</strong> PleyZ uses Firebase to provide account functionality and preserve your PleyZ Score and recent games. We only intend to process information that is reasonably necessary to provide and improve PleyZ and its features.
@@ -161,11 +167,11 @@
     <p>Reviews can receive likes, and players can reply to public chat messages. The review owner or reply recipient may receive an in-site notification; these activity notifications are stored in a private Firestore area associated with the recipient's Firebase identifier. Selected profanity is masked before posting and Firestore rules reject a limited list of unmasked terms. This filter is not comprehensive, and chat is not continuously monitored.</p>
     <p>Only signed-in, non-guest accounts can report a chat message. A report contains the reporter and message identifiers, a selected reason, and optional context. One report is accepted per signed-in Firebase identifier for each message. Reports from four distinct signed-in identifiers automatically hide that specific message pending review. This threshold is a safety signal, not proof that the report is correct, and does not automatically penalize the message author. Reporting is not a guarantee of review or a particular response time. Contact PleyZ if you believe a message was hidden incorrectly. Block preferences are stored in your browser and hide the selected player's messages on that device; they do not prevent posts to the public room from being sent or shown to other visitors. Community posts, reports, and notifications may be retained as reasonably needed for operation and safety.</p>
     <p>Community chat is text-only: PleyZ does not accept GIF or other file attachments, including GIFs selected from a device keyboard. Previously uploaded legacy GIF objects are not automatically deleted, but the current community interface does not display them. Community identity choices and public-chat block preferences may also be stored in your browser's local storage.</p>
-    <p>Signed-in users can choose whether their community profile shows their PleyZ username. A private profile displays “Private player” instead of the username, but its PleyZ Score, games played, leaderboard rank, and join date remain visible. Signed-in users can look up an exact username to request friendship. Private accounts do not accept requests unless the owner enables them in account settings.</p>
-    <p>After a friend request is accepted, the two accounts can exchange private text messages and optional catalog game IDs that render as game cards. Message records include sender and conversation identifiers, message text, an optional game ID, and a timestamp. These messages are readable only by the two current friends under Firestore rules. Either friend can block the other from private messaging; a block record is private to the person who creates it and prevents messages in both directions until removed. Messages do not accept image, GIF, or other file uploads. Game cards link to a game and do not create a shared game session or invite.</p>
+    <p>Signed-in users can choose whether their community profile shows their PleyZ username. Public visibility and friend requests are the default for accounts without a saved privacy choice, including older accounts. A private profile displays “Private player” instead of the username, but its PleyZ Score, games played, leaderboard rank, and join date remain visible. The owner can later choose whether a private profile accepts friend requests in account settings.</p>
+    <p>After a friend request is accepted, accepted friends can exchange private text messages and optional PleyZ catalog game cards. Message records include the sender, conversation participants, message text, optional game ID, delivery state, and timestamp. These records are readable only by the two participants and protected by Firestore security rules. Users can block the other participant from private messaging. Messages do not accept image, GIF, or file uploads.</p>
     <h3>1.5 Contact Messages and Game Submissions</h3>
     <p>If you contact PleyZ or submit a game, the form may collect your name, email address, inquiry topic, message, game details, links, and any game files you choose to upload. Contact topics include game removal requests, account or privacy requests, copyright complaints, and general inquiries. Contact messages do not accept file attachments; game submissions may include HTML or ZIP files.</p>
-    <p>Contact messages are submitted to FormSubmit, an external form delivery service, and forwarded to a private PleyZ inbox. FormSubmit may process submitted information under its own privacy policy. Game submissions are delivered by PleyZ's Firebase Cloud Function, which uses an HMAC of the request IP address for rate limiting and stores the HMAC, not the raw address, in Firestore. These game-submission rate-limit records are intended to expire after one day when Firestore TTL is enabled. Email copies may remain in the receiving mailbox according to its provider's settings and the recipient's retention practices.</p>
+    <p>Contact messages are stored in a private PleyZ Firestore collection for review and are not publicly readable. PleyZ processes the inquiry topic, name, email address, message, and submission time only for responding to the request and preventing misuse. Game-submission processing may use PleyZ's Firebase service and an HMAC of the request IP address for rate limiting, rather than storing the raw address. Submission rate-limit records are intended to expire after one day when Firestore TTL is enabled. Email copies may remain in the receiving mailbox according to its provider's settings and the recipient's retention practices.</p>
     <h2>2. How We Use Information</h2>
     <p>Information processed through PleyZ may be used for purposes including:</p>
     <ul>
@@ -185,7 +191,7 @@
     <p>PleyZ uses Google Firebase to provide important account and gameplay functionality.</p>
     <p>Firebase Authentication is used to create and manage PleyZ user accounts and provide sign-in functionality. Firebase can maintain information such as a user's unique identifier and account information required for authentication.</p>
     <p>PleyZ uses Cloud Firestore to store account profile fields, PleyZ Score, and game counts. Firestore rules restrict score changes to the signed-in account and permit a one-point, one-game increment when a game page opens.</p>
-    <p>Account-based game feedback and survey answers, public community reviews and messages, reports, review likes, social profile projections, exact-username lookup records, friendship requests, friend links, private conversation messages, and private activity notifications are stored in Cloud Firestore. Survey rewards update the signed-in user's score and leaderboard entry through a server-side Firebase function. Public game chat and private messages do not accept file or GIF attachments. PleyZ does not intentionally collect precise location, browser fingerprints, or advertising IDs for these features. Firebase and its infrastructure providers may process network information such as IP addresses as described in their own privacy policies.</p>
+    <p>Account-based game feedback and survey answers, public community reviews and messages, reports, review likes, social profile projections, exact-username lookup records, friendship requests, friend links, private conversations, and private activity notifications are stored in Cloud Firestore. Survey rewards update the signed-in user's score and leaderboard entry through a server-side Firebase function. Public and private chat do not accept file or GIF attachments. PleyZ does not intentionally collect precise location, browser fingerprints, or advertising IDs for these features. Firebase and its infrastructure providers may process network information such as IP addresses as described in their own privacy policies.</p>
     <p>Firebase is a third-party service operated by Google. Its processing of information is also subject to Google's applicable terms and privacy policies.</p>
     <h2>4. Cookies and Tracking Technologies</h2>
     <p>At the time of this Privacy Policy, PleyZ does not intentionally use cookies or similar tracking technologies to build personal profiles of users.</p>

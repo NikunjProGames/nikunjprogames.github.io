@@ -109,6 +109,8 @@
   </script>
 
 <style>
+    html { scroll-behavior: smooth; }
+    body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
     .mobile-nav-item[hidden] { display: none !important; }
     .install-nav-item { flex: 1; min-width: 0; }
     .site-loader {
@@ -1729,6 +1731,8 @@
   </button>
 </nav>
 
+<div class="mobile-notification-slot" id="mobile-notification-slot" aria-label="Notifications"></div>
+
 <!-- ============================================================
      MOOD DISCOVERY
 ============================================================ -->
@@ -2041,8 +2045,8 @@
     <div class="form-group" id="signup-privacy-group" style="display:none;">
       <label for="auth-profile-visibility">Profile visibility</label>
       <select id="auth-profile-visibility">
-        <option value="private" selected>Private — hide my username on my profile</option>
-        <option value="public">Public — show my username on my profile</option>
+        <option value="public" selected>Public — show my username on my profile</option>
+        <option value="private">Private — hide my username on my profile</option>
       </select>
       <label id="private-friend-requests-option" class="auth-remember-label" for="auth-private-friend-requests">
         <input type="checkbox" id="auth-private-friend-requests" />
@@ -2147,7 +2151,7 @@
     };
     window.firebaseSignup = async (
       email, password, usernameOverride = null, rememberMe = true,
-      profileVisibility = 'private', allowFriendRequests = false
+      profileVisibility = 'public', allowFriendRequests = true
     ) => {
       await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
       window.pendingSignupProfile = { profileVisibility, allowFriendRequests };
@@ -2227,7 +2231,7 @@ window.firebaseFetchLeaderboard = async () => {
   };
   statusRow('Loading leaderboard...');
 
-  const buildRow = (rank, name, score, games, isYou = false) => {
+  const buildRow = (rank, name, score, games, uid = '', isYou = false) => {
     const tr = document.createElement('tr');
     if (!isYou && rank <= 3) tr.className = `rank-${rank}`;
     if (isYou) tr.className = 'you';
@@ -2246,7 +2250,17 @@ window.firebaseFetchLeaderboard = async () => {
     rankIcon.innerHTML = icon;
     rankCell.appendChild(rankIcon);
     const nameCell = document.createElement('td');
-    nameCell.textContent = name;
+    if (uid) {
+      const profileLink = document.createElement('a');
+      profileLink.href = `/profile.html?uid=${encodeURIComponent(uid)}`;
+      profileLink.textContent = name;
+      profileLink.style.cssText = 'color:inherit;text-decoration:none;font-weight:700;';
+      profileLink.addEventListener('mouseenter', () => { profileLink.style.textDecoration = 'underline'; });
+      profileLink.addEventListener('mouseleave', () => { profileLink.style.textDecoration = 'none'; });
+      nameCell.appendChild(profileLink);
+    } else {
+      nameCell.textContent = name;
+    }
     const scoreCell = document.createElement('td');
     scoreCell.className = 'score-cell';
     scoreCell.textContent = Number(score || 0).toLocaleString();
@@ -2285,7 +2299,14 @@ window.firebaseFetchLeaderboard = async () => {
     const currentUid = window.firebaseAuth?.currentUser?.uid;
     const fragment = document.createDocumentFragment();
     entries.forEach((entry, index) => {
-      fragment.appendChild(buildRow(index + 1, String(entry.username || 'Player'), entry.pleyzScore, entry.gamesPlayed, entry.uid === currentUid));
+      fragment.appendChild(buildRow(
+        index + 1,
+        String(entry.username || 'Player'),
+        entry.pleyzScore,
+        entry.gamesPlayed,
+        String(entry.uid || ''),
+        entry.uid === currentUid
+      ));
     });
     tbody.replaceChildren(fragment);
   } catch (err) {
@@ -2635,10 +2656,10 @@ setTimeout(() => {
 <style>
   #home { min-height: auto; padding: 8.5rem 2rem 2.4rem; }
   #top-ad { display: none; }
-  .hero-content { max-width: 760px; }
+  .hero-content { max-width: 760px; padding-inline: 0.35rem; }
   .hero-badge { margin-bottom: 0.8rem; }
   .hero-title { font-size: clamp(1.2rem, 3vw, 4.4rem); margin-bottom: 0.35rem; }
-  .hero-tagline { margin-bottom: 1rem; }
+  .hero-tagline { margin-bottom: 1rem; padding-inline: 0.25rem; letter-spacing: 1.6px; }
   .hero-explore { color: var(--blue-1); font-family: 'Orbitron', sans-serif; font-size: 0.76rem; font-weight: 700; letter-spacing: 1px; text-decoration: none; }
   .hero-explore:hover { color: #fff; text-shadow: 0 0 12px var(--blue-1); }
   #trending { padding-top: 1.5rem; }
@@ -2648,6 +2669,7 @@ setTimeout(() => {
   .trending-copy { font-size: 0.95rem; }
   .games-grid { gap: 1.25rem 1rem; }
   .game-card { text-align: left; }
+  .game-name { padding: 0.12rem 0.08rem 0.18rem; }
   .game-card:focus-visible { outline: 2px solid var(--blue-1); outline-offset: 4px; }
   .game-thumb { aspect-ratio: 4 / 3; border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; box-shadow: 0 12px 28px rgba(0,0,0,0.24); }
   .game-thumb img.custom-game-image { border-radius: 16px; }
@@ -2655,6 +2677,7 @@ setTimeout(() => {
   .game-name { margin: 0; font-size: 0.82rem; line-height: 1.25; }
   .cat-badge { border: 0; background: transparent; padding: 0; font-size: 0.56rem; opacity: 0.8; }
   .mobile-bottom-nav { display: none; }
+  .mobile-notification-slot { display: none; }
 
   @media (max-width: 768px) {
     body { padding-bottom: 76px; }
@@ -2675,6 +2698,7 @@ setTimeout(() => {
     .game-name { font-size: 0.8rem; line-height: 1.25; }
     .game-badges { min-height: 1rem; }
     .mobile-bottom-nav { position: fixed; display: flex; left: 0; right: 0; bottom: 0; z-index: 1100; justify-content: space-around; gap: 0.2rem; padding: 0.45rem 0.4rem calc(0.45rem + env(safe-area-inset-bottom)); background: rgba(10,10,17,0.94); border-top: 1px solid rgba(176,112,255,0.24); box-shadow: 0 -8px 24px rgba(0,0,0,0.22); backdrop-filter: blur(12px); }
+    .mobile-notification-slot { display: block; position: fixed; z-index: 1504; top: calc(10px + env(safe-area-inset-top)); right: 11px; }
     .mobile-nav-item { display: grid; flex: 1 1 0; place-content: center; gap: 0.24rem; min-width: 0; min-height: 48px; padding: 0.25rem 0.15rem; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--text-dim); font: 600 0.68rem 'Rajdhani', sans-serif; cursor: pointer; text-align: center; text-decoration: none; }
     .mobile-nav-item i { font-size: 1rem; }
     .mobile-nav-item.active { border-color: rgba(176,112,255,0.2); background: rgba(139,0,255,0.12); color: #ead7ff; }
@@ -3028,6 +3052,8 @@ setTimeout(() => {
     background: linear-gradient(100deg, rgba(139,0,255,0.16), rgba(0,191,255,0.12));
   }
   .leaderboard-table tbody tr:hover { background: rgba(0,191,255,0.08); }
+  .leaderboard-table td a { color: inherit; text-decoration: none; font-weight: 700; }
+  .leaderboard-table td a:hover, .leaderboard-table td a:focus-visible { color: #62e2ff; text-decoration: underline; text-underline-offset: 3px; }
   .modal-box {
     border-color: rgba(0,191,255,0.42);
     box-shadow: 0 0 34px rgba(0,191,255,0.18), 0 0 58px rgba(139,0,255,0.2);
@@ -3069,7 +3095,15 @@ setTimeout(() => {
     border-color: rgba(0,191,255,0.34);
     background: linear-gradient(120deg, rgba(139,0,255,0.16), rgba(0,191,255,0.08));
     color: #d7f7ff;
-    box-shadow: 0 0 16px rgba(0,191,255,0.12);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), inset 0 -3px 0 rgba(0,191,255,0.12), 0 5px 14px rgba(0,191,255,0.12);
+    transform: translateY(-1px);
+  }
+  a.mobile-nav-item[href="/messages.html"],
+  a.mobile-nav-item[href="/liked-games.html"] {
+    border-color: rgba(0,191,255,0.24);
+    background: linear-gradient(135deg, rgba(139,0,255,0.13), rgba(0,191,255,0.10));
+    color: #cdf4ff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.11), inset 0 -3px 0 rgba(0,191,255,0.16), 0 5px 14px rgba(0,0,0,0.18);
   }
 
   #recommendations {

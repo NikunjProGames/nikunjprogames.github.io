@@ -17,3 +17,12 @@ node_modules
 dist
 build
 .cache
+.firebase/
+.copilot/
+coverage/
+test-results/
+playwright-report/
+*.log
+*.sqlite
+*.sqlite3
+*.secret

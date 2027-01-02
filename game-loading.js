@@ -308,10 +308,13 @@
         const updatedProfile = {
           email: auth.currentUser.email || profile.email || '',
           username: savedUsername,
+          usernameKey: String(savedUsername).trim().toLocaleLowerCase('en-US'),
           createdAt: profile.createdAt || now,
           pleyzScore: score,
           gamesPlayed,
-          lastPlayed: now
+          lastPlayed: now,
+          profileVisibility: profile.profileVisibility || 'public',
+          allowFriendRequests: profile.allowFriendRequests === true
         };
         if (profile.moodSurveyRewardAt) updatedProfile.moodSurveyRewardAt = profile.moodSurveyRewardAt;
         if (profile.moodSurveyActiveSessionId) {

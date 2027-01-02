@@ -132,4 +132,91 @@
   addScript('/pleyz-effects.js?v=2d-motion-20261125b', { async: true, type: 'module' });
   addScript('/notification-center.js');
   addScript('/random-game.js');
+
+  if (document.querySelector('.game-viewport, .game-frame')) {
+    const friendDock = document.createElement('aside');
+    friendDock.className = 'pleyz-friend-dock';
+    friendDock.innerHTML = `
+      <button type="button" class="pleyz-friend-dock-toggle" aria-expanded="false">Friends</button>
+      <div class="pleyz-friend-dock-panel" hidden>
+        <div class="pleyz-friend-dock-head"><strong>Your friends</strong><a href="/messages.html">Open chats</a></div>
+        <div class="pleyz-friend-dock-list">Sign in to see friends playing.</div>
+      </div>
+    `;
+    document.body.appendChild(friendDock);
+    const toggle = friendDock.querySelector('.pleyz-friend-dock-toggle');
+    const panel = friendDock.querySelector('.pleyz-friend-dock-panel');
+    const list = friendDock.querySelector('.pleyz-friend-dock-list');
+    toggle.addEventListener('click', () => {
+      const open = panel.hidden;
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+
+    async function initFriendPresence() {
+      try {
+        const [{ getApp }, authModule, firestoreModule] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js')
+        ]);
+        const auth = authModule.getAuth(getApp());
+        await auth.authStateReady();
+        if (!auth.currentUser || auth.currentUser.isAnonymous) {
+          list.textContent = 'Sign in to see friends and open chats.';
+          return;
+        }
+        const db = firestoreModule.getFirestore(getApp());
+        const activeGame = (() => {
+          try { return JSON.parse(sessionStorage.getItem('pleyz_active_game') || 'null'); }
+          catch (_) { return null; }
+        })();
+        const gameId = activeGame?.id ? String(activeGame.id) : location.pathname;
+        const gameName = activeGame?.name || document.querySelector('h1')?.textContent?.trim() || 'PleyZ game';
+        const presenceRef = firestoreModule.doc(db, 'communityPresence', auth.currentUser.uid);
+        await firestoreModule.setDoc(presenceRef, {
+          gameId,
+          gameName,
+          gamePath: location.pathname,
+          updatedAt: firestoreModule.serverTimestamp()
+        });
+        window.addEventListener('pagehide', () => {
+          void firestoreModule.deleteDoc(presenceRef).catch(() => {});
+        }, { once: true });
+        const friendsQuery = firestoreModule.query(
+          firestoreModule.collection(db, 'communityFriends', auth.currentUser.uid, 'items'),
+          firestoreModule.limit(100)
+        );
+        firestoreModule.onSnapshot(friendsQuery, async snapshot => {
+          const friends = snapshot.docs.map(item => ({ uid: item.id, ...item.data() }));
+          list.replaceChildren();
+          if (!friends.length) {
+            list.textContent = 'No accepted friends yet.';
+            return;
+          }
+          await Promise.all(friends.map(async friend => {
+            const presence = await firestoreModule.getDoc(firestoreModule.doc(db, 'communityPresence', friend.uid));
+            const row = document.createElement('a');
+            row.href = `/messages.html?friend=${encodeURIComponent(friend.uid)}`;
+            row.className = 'pleyz-friend-dock-row';
+            const recent = presence.exists()
+              && Number(presence.updateTime?.toMillis?.() || 0) > Date.now() - 10 * 60 * 1000;
+            row.innerHTML = `<strong></strong><small></small>`;
+            row.querySelector('strong').textContent = friend.friendUsername || 'PleyZ friend';
+            row.querySelector('small').textContent = recent
+              ? `Playing ${presence.data().gameName}`
+              : 'Open chat';
+            list.appendChild(row);
+          }));
+        }, error => {
+          console.warn('Could not load friend presence:', error);
+          list.textContent = 'Friends are temporarily unavailable.';
+        });
+      } catch (error) {
+        console.warn('Could not initialize friend presence:', error);
+        list.textContent = 'Friends are temporarily unavailable.';
+      }
+    }
+    void initFriendPresence();
+  }
 })();
