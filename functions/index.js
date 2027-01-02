@@ -360,6 +360,259 @@ exports.submitPleyzMoodSurvey = onCall({ region }, async request => {
   });
 });
 
+const MANAGER_EMAILS = new Set([
+  "nikunjlui@gmail.com",
+  "nikunjprogames@gmail.com",
+  "proestese@gmail.com",
+  "nikunjhjjjlui@gmail.com",
+  "nikunjhhjjj@gmail.com"
+]);
+const SOCIAL_POST_PLATFORMS = new Set(["youtube", "instagram", "threads", "reddit", "x"]);
+
+exports.submitPleyzSocialPost = onCall({ region }, async request => {
+  const auth = requireUser(request);
+  const platform = String(request.data?.platform || "").trim().toLowerCase();
+  const postUrl = String(request.data?.postUrl || "").trim();
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(postUrl);
+  } catch {
+    throw new HttpsError("invalid-argument", "Enter a valid post link.");
+  }
+  if (!SOCIAL_POST_PLATFORMS.has(platform) || !["http:", "https:"].includes(parsedUrl.protocol)
+    || postUrl.length > 2048) {
+    throw new HttpsError("invalid-argument", "Choose a supported website and enter a valid post link.");
+  }
+  const now = Timestamp.now();
+  const monthKey = now.toDate().toISOString().slice(0, 7);
+  const limitRef = db.collection("socialPostLimits").doc(`${auth.uid}_${monthKey}`);
+  const submissionRef = db.collection("socialPostSubmissions").doc();
+  const remaining = await db.runTransaction(async transaction => {
+    const limitSnapshot = await transaction.get(limitRef);
+    const submittedCount = Number(limitSnapshot.data()?.submittedCount) || 0;
+    if (submittedCount >= 3) {
+      throw new HttpsError("failed-precondition", "You can submit up to 3 social posts per month.");
+    }
+    transaction.set(submissionRef, {
+      uid: auth.uid,
+      email: auth.token?.email || "",
+      username: cleanUsername(auth.token?.name || auth.token?.email?.split("@")[0] || "Player", auth),
+      platform,
+      postUrl,
+      monthKey,
+      status: "pending",
+      createdAt: now,
+      updatedAt: now
+    });
+    transaction.set(limitRef, {
+      uid: auth.uid,
+      monthKey,
+      submittedCount: submittedCount + 1,
+      updatedAt: now
+    }, { merge: true });
+    transaction.set(db.collection("managerNotifications").doc(`social-${submissionRef.id}`), {
+      kind: "social-post",
+      referenceId: submissionRef.id,
+      title: `Social post for review: ${platform}`,
+      detail: `${postUrl}`,
+      status: "open",
+      readAt: null,
+      createdAt: now
+    });
+    return 2 - submittedCount;
+  });
+  return { ok: true, submissionId: submissionRef.id, remaining };
+});
+
+exports.resolvePleyzContact = onCall({ region }, async request => {
+  const email = String(request.auth?.token?.email || "").toLowerCase();
+  if (!MANAGER_EMAILS.has(email)) {
+    throw new HttpsError("permission-denied", "Only PleyZ managers can resolve contacts.");
+  }
+  const contactId = String(request.data?.contactId || "").trim();
+  const explanation = String(request.data?.explanation || "").trim().slice(0, 1000);
+  if (!contactId) throw new HttpsError("invalid-argument", "The contact message is invalid.");
+  const contactRef = db.collection("contactMessages").doc(contactId);
+  return db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(contactRef);
+    if (!snapshot.exists) throw new HttpsError("not-found", "This contact message could not be found.");
+    const data = snapshot.data();
+    const resolvedAt = Timestamp.now();
+    transaction.update(contactRef, {
+      status: "resolved",
+      resolution: explanation,
+      resolvedBy: email,
+      readAt: resolvedAt,
+      updatedAt: resolvedAt
+    });
+    transaction.update(db.collection("managerNotifications").doc(`contact-${contactId}`), {
+      status: "resolved",
+      resolution: explanation,
+      readAt: resolvedAt,
+      updatedAt: resolvedAt
+    });
+    if (data.contactUid) {
+      transaction.set(db.collection("communityNotifications").doc(data.contactUid)
+        .collection("items").doc(`contact-${contactId}`), {
+        type: "contact-resolved",
+        actorAlias: "PleyZ",
+        gameId: "support",
+        gamePath: "/contact-us.html",
+        messageId: contactId,
+        reviewUid: "",
+        detail: `Your PleyZ message was resolved.${explanation ? ` ${explanation}` : ""}`,
+        createdAt: resolvedAt,
+        readAt: null
+      });
+    }
+    return { ok: true };
+  });
+});
+
+exports.resolvePleyzCommunityReport = onCall({ region }, async request => {
+  const email = String(request.auth?.token?.email || "").toLowerCase();
+  if (!MANAGER_EMAILS.has(email)) {
+    throw new HttpsError("permission-denied", "Only PleyZ managers can resolve reports.");
+  }
+  const reportId = String(request.data?.reportId || "").trim();
+  const action = String(request.data?.action || "").trim();
+  const explanation = String(request.data?.explanation || "").trim().slice(0, 1000);
+  if (!reportId || !["hide", "restore"].includes(action)) {
+    throw new HttpsError("invalid-argument", "The report resolution is invalid.");
+  }
+  const reportRef = db.collection("gameCommunityReports").doc(reportId);
+  return db.runTransaction(async transaction => {
+    const reportSnapshot = await transaction.get(reportRef);
+    if (!reportSnapshot.exists) throw new HttpsError("not-found", "This report could not be found.");
+    const data = reportSnapshot.data();
+    if (!data.gameId || !data.messageId || !data.reporterUid) {
+      throw new HttpsError("failed-precondition", "This report is missing its target information.");
+    }
+    const messageRef = db.collection("gameChats").doc(data.gameId)
+      .collection("messages").doc(data.messageId);
+    const resolvedAt = Timestamp.now();
+    transaction.update(messageRef, {
+      moderationStatus: action === "hide" ? "hiddenPendingReview" : "visible"
+    });
+    transaction.update(reportRef, {
+      status: "resolved",
+      resolution: explanation,
+      resolvedBy: email,
+      resolvedAt,
+      updatedAt: resolvedAt
+    });
+    transaction.update(db.collection("managerNotifications").doc(
+      `report-${data.reporterUid}_${data.messageId}`
+    ), {
+      status: "resolved",
+      resolution: explanation,
+      readAt: resolvedAt,
+      updatedAt: resolvedAt
+    });
+    transaction.set(db.collection("communityNotifications").doc(data.reporterUid)
+      .collection("items").doc(`report-${reportId}`), {
+      type: "report-resolved",
+      actorAlias: "PleyZ",
+      gameId: data.gameId,
+      gamePath: "/",
+      messageId: data.messageId,
+      reviewUid: "",
+      detail: action === "hide"
+        ? `Your report was reviewed. The message remains hidden.${explanation ? ` ${explanation}` : ""}`
+        : `Your report was reviewed and the message was restored.${explanation ? ` ${explanation}` : ""}`,
+      createdAt: resolvedAt,
+      readAt: null
+    });
+    return { ok: true };
+  });
+});
+
+exports.resolvePleyzSocialPost = onCall({ region }, async request => {
+  const email = String(request.auth?.token?.email || "").toLowerCase();
+  if (!MANAGER_EMAILS.has(email)) {
+    throw new HttpsError("permission-denied", "Only PleyZ managers can review social posts.");
+  }
+  const submissionId = String(request.data?.submissionId || "").trim();
+  const decision = String(request.data?.decision || "").trim();
+  const explanation = String(request.data?.explanation || "").trim().slice(0, 1000);
+  if (!submissionId || !["accepted", "declined"].includes(decision)) {
+    throw new HttpsError("invalid-argument", "The social post decision is invalid.");
+  }
+  const submissionRef = db.collection("socialPostSubmissions").doc(submissionId);
+  const notificationRef = db.collection("communityNotifications");
+  return db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(submissionRef);
+    if (!snapshot.exists) throw new HttpsError("not-found", "This social post submission could not be found.");
+    const data = snapshot.data();
+    if (data.status !== "pending") return { ok: true, alreadyResolved: true };
+    const accepted = decision === "accepted";
+    if (accepted) {
+      const userRef = db.collection("users").doc(data.uid);
+      const leaderboardRef = db.collection("leaderboard").doc(data.uid);
+      const [userSnapshot, leaderboardSnapshot] = await Promise.all([
+        transaction.get(userRef),
+        transaction.get(leaderboardRef)
+      ]);
+      const currentScore = Math.max(
+        playerScore(userSnapshot.data() || {}),
+        playerScore(leaderboardSnapshot.data() || {})
+      );
+      if (!Number.isSafeInteger(currentScore + 125)) {
+        throw new HttpsError("failed-precondition", "This player's PleyZ Score cannot be updated safely.");
+      }
+      const username = cleanUsername(
+        userSnapshot.data()?.username || leaderboardSnapshot.data()?.username || data.username,
+        { uid: data.uid, token: {} }
+      );
+      const gamesPlayed = Math.max(
+        playerGamesPlayed(userSnapshot.data() || {}),
+        playerGamesPlayed(leaderboardSnapshot.data() || {})
+      );
+      transaction.set(userRef, {
+        username,
+        pleyzScore: currentScore + 125,
+        gamesPlayed
+      }, { merge: true });
+      transaction.set(leaderboardRef, {
+        uid: data.uid,
+        username,
+        pleyzScore: currentScore + 125,
+        gamesPlayed,
+        updatedAt: Timestamp.now()
+      }, { merge: true });
+    }
+    const resolvedAt = Timestamp.now();
+    transaction.update(submissionRef, {
+      status: decision,
+      explanation,
+      resolvedBy: email,
+      resolvedAt,
+      updatedAt: resolvedAt
+    });
+    transaction.set(notificationRef.doc(data.uid).collection("items").doc(`social-${submissionId}`), {
+      type: "social-post",
+      actorAlias: "PleyZ",
+      gameId: "social",
+      gamePath: "/account.html",
+      messageId: submissionId,
+      reviewUid: "",
+      detail: accepted
+        ? `Accepted: +125 PleyZ Score.${explanation ? ` ${explanation}` : ""}`
+        : `Declined.${explanation ? ` ${explanation}` : ""}`,
+      createdAt: resolvedAt,
+      readAt: null
+    });
+    transaction.update(db.collection("managerNotifications").doc(`social-${submissionId}`), {
+      status: "resolved",
+      decision,
+      explanation,
+      readAt: resolvedAt,
+      updatedAt: resolvedAt
+    });
+    return { ok: true, accepted };
+  });
+});
+
 const notificationCategories = ["newGames", "recommendations", "reminders"];
 const notificationPreferencesRef = uid => db.collection("users").doc(uid)
   .collection("notificationPreferences").doc("settings");

@@ -226,13 +226,14 @@ function renderChatMessages(snapshot, container, currentUid, gameId, db, status)
             gameId,
             messageId: message.id,
             reason: 'community-guidelines',
+            reportedText: String(data.text || '').slice(0, 5000),
             createdAt: serverTimestamp()
           });
           await setDoc(doc(db, 'managerNotifications', `report-${currentUid}_${message.id}`), {
             kind: 'report',
             referenceId: `${currentUid}_${message.id}`,
             title: 'Community report',
-            detail: `${gameId} / ${message.id}`,
+            detail: `Game: ${gameId}\nMessage ID: ${message.id}\n\nReported message:\n${String(data.text || '').slice(0, 5000)}`,
             status: 'open',
             readAt: null,
             createdAt: serverTimestamp()

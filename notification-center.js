@@ -16,9 +16,11 @@
   };
   let preferencesNeedSync = true;
   let communityNotifications = [];
+  let managerNotifications = [];
   let verifiedUid = '';
   let authListenerAttached = false;
   let communityUnsubscribe;
+  let managerUnsubscribe;
   let communityUid = '';
   let communityStartingUid = '';
   let communityListenGeneration = 0;
@@ -86,7 +88,8 @@
   function renderBellCount() {
     const count = bell.querySelector('#pleyz-notification-count');
     const unreadCommunity = communityNotifications.filter(notification => !notification.readAt).length;
-    const unread = unreadCommunity;
+    const unreadManager = managerNotifications.filter(notification => !notification.readAt).length;
+    const unread = unreadCommunity + unreadManager;
     count.textContent = unread > 9 ? '9+' : String(unread);
     count.hidden = unread === 0;
   }
@@ -95,13 +98,33 @@
     const feed = panel.querySelector('#pleyz-notification-feed');
     feed.replaceChildren();
     let visibleCount = 0;
+    if (managerNotifications.length) {
+      feed.appendChild(createElement('h3', 'pleyz-notification-section', 'Manager inbox'));
+      managerNotifications.forEach(notification => {
+        const link = createElement('a', `pleyz-notification-item${notification.readAt ? '' : ' unread'}`);
+        link.href = '/manager.html';
+        link.append(
+          createElement('strong', '', notification.title || 'Manager notification'),
+          createElement('small', '', notification.detail || 'Open the manager inbox.')
+        );
+        link.addEventListener('click', event => {
+          event.preventDefault();
+          void markManagerNotificationRead(notification).finally(() => location.assign('/manager.html'));
+        });
+        feed.appendChild(link);
+        visibleCount += 1;
+      });
+    }
     if (communityNotifications.length) {
       feed.appendChild(createElement('h3', 'pleyz-notification-section', 'Community activity'));
       communityNotifications.forEach(notification => {
         const isFriendRequest = notification.type === 'friend-request';
         const isReply = notification.type === 'chat-reply';
+        const isResolution = ['report-resolved', 'contact-resolved', 'social-post'].includes(notification.type);
         const href = isFriendRequest
           ? '/messages.html?tab=requests'
+          : isResolution
+            ? safeInternalHref(notification.gamePath) || '/account.html'
           : safeInternalHref(notification.gamePath) || '/';
         const link = createElement(
           'a',
@@ -113,10 +136,18 @@
             ? `${notification.actorAlias} sent you a friend request`
             : isReply
               ? `${notification.actorAlias} replied to your message`
-              : `${notification.actorAlias} liked your review`),
+              : isResolution
+                ? notification.type === 'social-post'
+                  ? 'Your social post was reviewed'
+                  : notification.type === 'contact-resolved'
+                    ? 'Your PleyZ message was resolved'
+                    : 'Your community report was reviewed'
+                : `${notification.actorAlias} liked your review`),
           createElement('small', '', isFriendRequest
             ? 'Open Messages to accept or decline.'
-            : 'Open the game page to see the conversation.')
+            : isResolution
+              ? notification.detail || 'Open your account for details.'
+              : 'Open the game page to see the conversation.')
         );
         link.addEventListener('click', event => {
           event.preventDefault();
@@ -177,7 +208,7 @@
         if (generation !== communityListenGeneration || communityUid !== uid) return;
         communityNotifications = snapshot.docs
           .map(document => ({ id: document.id, ownerUid: uid, ...document.data() }))
-          .filter(notification => ['chat-reply', 'review-like', 'friend-request'].includes(notification.type)
+            .filter(notification => ['chat-reply', 'review-like', 'friend-request', 'report-resolved', 'contact-resolved', 'social-post'].includes(notification.type)
             && typeof notification.actorAlias === 'string'
             && (notification.type === 'friend-request'
               || typeof notification.gamePath === 'string'));
@@ -193,6 +224,61 @@
       console.error('Could not subscribe to community notifications:', error);
       panel.querySelector('#pleyz-notification-status').textContent =
         'Community activity is temporarily unavailable.';
+    }
+  }
+
+  async function listenManagerNotifications(user) {
+    managerUnsubscribe?.();
+    managerUnsubscribe = undefined;
+    managerNotifications = [];
+    const managerEmails = new Set([
+      'nikunjlui@gmail.com',
+      'nikunjprogames@gmail.com',
+      'proestese@gmail.com',
+      'nikunjhjjjlui@gmail.com',
+      'nikunjhhjjj@gmail.com'
+    ]);
+    if (!user || !managerEmails.has(String(user.email || '').toLowerCase())) {
+      renderFeed();
+      return;
+    }
+    try {
+      const [sdk, firestoreSdk] = await Promise.all([
+        loadAuth(),
+        import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js')
+      ]);
+      const database = firestoreSdk.getFirestore(sdk.app);
+      const query = firestoreSdk.query(
+        firestoreSdk.collection(database, 'managerNotifications'),
+        firestoreSdk.orderBy('createdAt', 'desc'),
+        firestoreSdk.limit(50)
+      );
+      managerUnsubscribe = firestoreSdk.onSnapshot(query, snapshot => {
+        managerNotifications = snapshot.docs
+          .map(document => ({ id: document.id, ...document.data() }))
+          .filter(notification => notification.status !== 'resolved');
+        renderFeed();
+      }, error => {
+        console.error('Could not load manager notifications:', error);
+      });
+    } catch (error) {
+      console.error('Could not subscribe to manager notifications:', error);
+    }
+  }
+
+  async function markManagerNotificationRead(notification) {
+    if (notification.readAt) return;
+    try {
+      const [sdk, firestoreSdk] = await Promise.all([
+        loadAuth(),
+        import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js')
+      ]);
+      await firestoreSdk.updateDoc(
+        firestoreSdk.doc(firestoreSdk.getFirestore(sdk.app), 'managerNotifications', notification.id),
+        { readAt: firestoreSdk.serverTimestamp() }
+      );
+    } catch (error) {
+      console.error('Could not mark manager notification as read:', error);
     }
   }
 
@@ -258,6 +344,7 @@
         sdk.authSdk.onAuthStateChanged(sdk.auth, user => {
           verifiedUid = user?.uid || '';
           void listenCommunityNotifications(verifiedUid);
+          void listenManagerNotifications(user);
           renderFeed();
           renderBellCount();
         }, error => {
@@ -273,6 +360,7 @@
       await sdk.auth.authStateReady();
       verifiedUid = sdk.auth.currentUser?.uid || '';
       await listenCommunityNotifications(verifiedUid);
+      await listenManagerNotifications(sdk.auth.currentUser);
     } catch (error) {
       verifiedUid = '';
       panel.querySelector('#pleyz-notification-status').textContent =

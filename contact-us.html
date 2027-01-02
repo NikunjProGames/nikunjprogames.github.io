@@ -134,6 +134,7 @@
   </main>
   <script type="module">
     import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js';
+    import { getAuth } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js';
     import { getFirestore, collection, addDoc, doc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
 
     const firebaseConfig = {
@@ -146,6 +147,7 @@
     };
     const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
     const db = getFirestore(app);
+    const auth = getAuth(app);
     const form = document.querySelector('[data-contact-form]');
     const status = form.querySelector('[data-submit-status]');
     const emailCopy = document.getElementById('contact-email-copy');
@@ -165,6 +167,7 @@
           name,
           email: form.querySelector('[name="Contact Email"]').value.trim(),
           message: form.querySelector('[name="Message"]').value.trim(),
+          contactUid: auth.currentUser?.uid || '',
           createdAt: serverTimestamp()
         });
         try {

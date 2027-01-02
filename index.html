@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <!DOCTYPE html>
 <html lang="en">
 <head>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3172987137389272"
@@ -3295,6 +3295,29 @@ setTimeout(() => {
     });
     window.addEventListener('appinstalled', () => setButtonsVisible(false));
     setButtonsVisible(true);
+  })();
+</script>
+<dialog id="pleyz-social-promo" style="width:min(440px,calc(100vw - 28px));padding:22px;border:1px solid rgba(66,217,255,.42);border-radius:16px;background:#11152a;color:#f5f7ff;box-shadow:0 24px 90px #000d">
+  <button type="button" id="pleyz-social-promo-close" aria-label="Close" style="float:right;border:0;background:transparent;color:#fff;font-size:1.4rem;cursor:pointer">×</button>
+  <p style="color:#62e2ff;font:700 .72rem 'Orbitron',sans-serif;text-transform:uppercase">PleyZ Community Reward</p>
+  <h2 style="margin:.55rem 0;font:700 1.25rem 'Orbitron',sans-serif">Post PleyZ and earn 125</h2>
+  <p style="color:#bdc6dc;line-height:1.5">Share PleyZ on YouTube, Instagram, Threads, Reddit, or X. Submit your post link and it may earn 125 PleyZ Score after verification.</p>
+  <a href="/account.html#social-post-heading" style="display:inline-block;margin-top:1rem;padding:.65rem .85rem;border:1px solid rgba(66,217,255,.42);border-radius:8px;background:linear-gradient(125deg,rgba(48,131,198,.7),rgba(103,70,173,.76));color:#fff;text-decoration:none;font-weight:700">Open social rewards</a>
+</dialog>
+<script>
+  (() => {
+    const dialog = document.getElementById('pleyz-social-promo');
+    const close = document.getElementById('pleyz-social-promo-close');
+    const key = 'pleyz_social_promo_seen';
+    let lastSeen = 0;
+    try { lastSeen = Number(localStorage.getItem(key) || 0); } catch {}
+    if (dialog && Date.now() - lastSeen > 7 * 24 * 60 * 60 * 1000) {
+      setTimeout(() => {
+        if (!dialog.open) dialog.showModal();
+        try { localStorage.setItem(key, String(Date.now())); } catch {}
+      }, 2500);
+    }
+    close?.addEventListener('click', () => dialog.close());
   })();
 </script>
 <script src="/notification-center.js" defer></script>

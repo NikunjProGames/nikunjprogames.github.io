@@ -501,7 +501,7 @@ service cloud.firestore {
         && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
       allow delete: if isManager();
       allow create: if request.resource.data.keys().hasOnly([
-          'topic', 'name', 'email', 'message', 'createdAt'
+          'topic', 'name', 'email', 'message', 'contactUid', 'createdAt'
         ])
         && request.resource.data.keys().hasAll([
           'topic', 'name', 'email', 'message', 'createdAt'
@@ -518,7 +518,18 @@ service cloud.firestore {
         && request.resource.data.message is string
         && request.resource.data.message.size() > 0
         && request.resource.data.message.size() <= 5000
+        && (!('contactUid' in request.resource.data)
+          || (request.resource.data.contactUid is string
+            && request.resource.data.contactUid.size() <= 128))
         && request.resource.data.createdAt == request.time;
+    }
+
+    match /socialPostSubmissions/{submissionId} {
+      allow get: if owns(resource.data.uid) || isManager();
+      allow list: if isManager()
+        && request.query.limit != null
+        && request.query.limit <= 100;
+      allow create, update, delete: if false;
     }
 
     match /managerNotifications/{notificationId} {
@@ -797,7 +808,7 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && data.keys().hasOnly([
-          'reporterUid', 'targetUid', 'gameId', 'messageId', 'reason', 'detail', 'createdAt'
+          'reporterUid', 'targetUid', 'gameId', 'messageId', 'reason', 'detail', 'reportedText', 'createdAt'
         ])
         && data.keys().hasAll([
           'reporterUid', 'targetUid', 'gameId', 'messageId', 'reason', 'detail', 'createdAt'
@@ -811,6 +822,8 @@ service cloud.firestore {
         && reportId == request.auth.uid + '_' + data.messageId
         && data.reason in ['harassment', 'hate', 'sexual-content', 'spam', 'personal-information', 'other']
         && validCommunityText(data.detail, 240)
+        && (!('reportedText' in data)
+          || (data.reportedText is string && data.reportedText.size() <= 5000))
         && data.createdAt == request.time
         && exists(messagePath)
         && existsAfter(messagePath)

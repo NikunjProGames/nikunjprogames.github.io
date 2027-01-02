@@ -613,6 +613,7 @@ function renderChatMessages(snapshot, container, currentUid, gameId, services, s
               messageId: message.id,
               reason: reportDetails.reason,
               detail: reportDetails.detail,
+              reportedText: String(currentData.text || '').slice(0, 5000),
               createdAt: serverTimestamp()
             });
             transaction.update(messageRef, {
@@ -623,7 +624,7 @@ function renderChatMessages(snapshot, container, currentUid, gameId, services, s
               kind: 'report',
               referenceId: `${currentUid}_${message.id}`,
               title: `Community report: ${reportDetails.reason}`,
-              detail: `${gameId} / ${message.id} — ${reportDetails.detail || 'No additional detail'}`,
+              detail: `Game: ${gameId}\nMessage ID: ${message.id}\nReason: ${reportDetails.reason}\nReport detail: ${reportDetails.detail || 'No additional detail'}\n\nReported message:\n${String(currentData.text || '').slice(0, 5000)}`,
               status: 'open',
               readAt: null,
               createdAt: serverTimestamp()
