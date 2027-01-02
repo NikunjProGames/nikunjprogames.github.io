@@ -88,6 +88,7 @@ body.pleyz-site-shell-active { isolation: isolate; padding: 116px 0 0 !important
 .pleyz-primary-navigation a:focus-visible { color: var(--pleyz-cyan); }
 
 .pleyz-shell-actions { justify-content: flex-end; gap: .65rem; }
+.pleyz-random-mobile { display: none; }
 
 .pleyz-shell-button {
   display: inline-flex;
@@ -678,6 +679,37 @@ body.pleyz-knowledge-page { margin: 0; padding-bottom: 3rem; }
   .pleyz-primary-navigation { display: none; }
 }
 
+@media (max-width: 1439px) {
+  body.pleyz-homepage .developer-nav-link,
+  body.pleyz-homepage a[href="/messages.html"],
+  body.pleyz-homepage #install-app-button { display: none !important; }
+}
+
+@media (min-width: 761px) and (max-width: 1180px) {
+  body.pleyz-homepage > header:not(#pleyz-mobile-bar) {
+    padding-inline: clamp(14px, 2.5vw, 28px);
+    gap: 1rem;
+  }
+  body.pleyz-homepage .nav-actions {
+    gap: .5rem;
+  }
+  body.pleyz-homepage .nav-actions > .btn,
+  body.pleyz-homepage .recent-toggle {
+    min-height: 40px;
+    padding-inline: .75rem;
+    box-shadow: 0 4px 14px rgba(3, 7, 30, .16);
+  }
+  body.pleyz-homepage .nav-actions > .btn:hover,
+  body.pleyz-homepage .nav-actions > .btn:focus-visible {
+    transform: none;
+  }
+  #pleyz-mobile-bar.pleyz-global-header {
+    padding-inline: clamp(14px, 2.5vw, 28px);
+  }
+  .pleyz-shell-actions { gap: .45rem; }
+  .pleyz-shell-button { padding-inline: .75rem; }
+}
+
 @media (max-width: 760px) {
   body.pleyz-site-shell-active { padding-top: 108px !important; }
 
@@ -690,6 +722,10 @@ body.pleyz-knowledge-page { margin: 0; padding-bottom: 3rem; }
   .pleyz-shell-brand span { font-size: .58rem; }
   .pleyz-shell-actions { gap: .4rem; }
   .pleyz-shell-button { min-height: 39px; padding-inline: .75rem; font-size: .84rem; }
+  .pleyz-random-desktop { display: none; }
+  .pleyz-random-mobile { display: inline; }
+  #pleyz-mobile-bar .pleyz-shell-actions { gap: .4rem; }
+  #pleyz-mobile-bar #notification-center-slot { margin-left: 0; }
   body.pleyz-immersive-game { padding-top: 108px !important; }
   body.pleyz-immersive-game .game-header { top: 108px; }
   body.pleyz-immersive-game .game-viewport { height: calc(100dvh - 156px); }
@@ -701,8 +737,6 @@ body.pleyz-knowledge-page { margin: 0; padding-bottom: 3rem; }
     gap: .4rem;
   }
   body.pleyz-homepage .nav-actions { justify-content: flex-end; gap: .35rem; }
-  body.pleyz-homepage #recent-toggle-button,
-  body.pleyz-homepage .recent-games-wrapper,
   body.pleyz-homepage .developer-nav-link,
   body.pleyz-homepage #user-display { display: none !important; }
   body.pleyz-homepage #auth-action-button:not([hidden]) {
@@ -719,18 +753,21 @@ body.pleyz-knowledge-page { margin: 0; padding-bottom: 3rem; }
     flex: 0 0 38px;
   }
   body.pleyz-homepage #random-game-button {
-    width: 40px;
-    min-width: 40px;
+    width: auto;
+    min-width: 66px;
     height: 40px;
     min-height: 40px;
-    padding: 0;
+    padding: 0 .55rem;
     justify-content: center;
-    font-size: 0;
+    font-size: .78rem;
   }
-  body.pleyz-homepage #random-game-button i { font-size: 1rem; }
-  body.pleyz-homepage #notification-center-slot { display: none; }
+  body.pleyz-homepage #random-game-button i { display: none; }
+  body.pleyz-homepage #random-game-button .random-desktop-label { display: none; }
+  body.pleyz-homepage #random-game-button .random-mobile-label { display: inline; }
+  body.pleyz-homepage #notification-center-slot { display: inline-flex; }
   body.pleyz-homepage .site-brand { margin: 0; }
   body.pleyz-homepage .logo { font-size: 1.12rem; }
+  #pleyz-mobile-bar .pleyz-signin-link:not(.is-profile) { display: none; }
   body.pleyz-homepage #recommendations { border-radius: 20px; }
   .pleyz-knowledge-page .knowledge-main { width: min(100% - 24px, 1080px); }
 }
@@ -742,8 +779,7 @@ body.pleyz-knowledge-page { margin: 0; padding-bottom: 3rem; }
 @media (max-width: 430px) {
   .pleyz-shell-brand span { display: none; }
   .pleyz-shell-button { padding-inline: .58rem; font-size: .78rem; }
-  .pleyz-random-link { font-size: 0; gap: 0; width: 40px; padding: 0; }
-  .pleyz-random-link span { font-size: 1.1rem; }
+  .pleyz-random-link { min-width: 64px; width: auto; padding-inline: .55rem; font-size: .78rem; }
   .pleyz-knowledge-page .knowledge-grid { grid-template-columns: 1fr; }
   .pleyz-knowledge-page .knowledge-full { grid-column: auto; }
 }
@@ -1055,4 +1091,155 @@ html.low-power-device .pleyz-site-shell-active .game-frame:not(:fullscreen):not(
 
 @media (prefers-reduced-motion: reduce) {
   .pleyz-knowledge-page .knowledge-action { transition: none; }
+}
+
+/* Final header sizing contract:
+   Keep the same header hierarchy whether the browser is windowed or fullscreen.
+   Laptop/Surface widths show only essential actions; large desktops may show the
+   normal primary navigation and About Us link. */
+@media (min-width: 761px) and (max-width: 1439px) {
+  body.pleyz-homepage > header:not(#pleyz-mobile-bar) {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1rem;
+    height: 70px;
+    padding-inline: clamp(16px, 3vw, 32px);
+  }
+  body.pleyz-homepage .primary-navigation { display: none; }
+  body.pleyz-homepage .nav-actions {
+    justify-content: flex-end;
+    gap: .5rem;
+  }
+  body.pleyz-homepage .nav-actions > .btn,
+  body.pleyz-homepage .recent-toggle {
+    min-height: 40px;
+    height: 40px;
+    padding: 0 .75rem;
+    font-size: .78rem;
+  }
+  body.pleyz-homepage .nav-actions > .btn:hover,
+  body.pleyz-homepage .nav-actions > .btn:focus-visible,
+  body.pleyz-homepage .recent-toggle:hover,
+  body.pleyz-homepage .recent-toggle:focus-visible {
+    transform: none;
+  }
+  body.pleyz-homepage .developer-nav-link,
+  body.pleyz-homepage a[href="/messages.html"],
+  body.pleyz-homepage #install-app-button {
+    display: none !important;
+  }
+  body.pleyz-homepage #random-game-button {
+    width: auto;
+    min-width: 92px;
+  }
+  body.pleyz-homepage #recent-toggle-button {
+    width: auto;
+    min-width: 82px;
+  }
+  body.pleyz-homepage #profile-avatar-button,
+  body.pleyz-homepage #pleyz-notification-bell {
+    width: 40px;
+    height: 40px;
+  }
+  body.pleyz-homepage #notification-center-slot {
+    display: inline-flex;
+  }
+  .pleyz-shell-primary-navigation { display: none; }
+  #pleyz-mobile-bar.pleyz-global-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-inline: clamp(16px, 3vw, 32px);
+  }
+  #pleyz-mobile-bar .pleyz-primary-navigation { display: none; }
+  #pleyz-mobile-bar .pleyz-shell-actions { gap: .45rem; }
+  #pleyz-mobile-bar .pleyz-signin-link:not(.is-profile) { display: none; }
+}
+
+@media (min-width: 1440px) {
+  body.pleyz-homepage > header:not(#pleyz-mobile-bar) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  body.pleyz-homepage .primary-navigation { display: flex; }
+  body.pleyz-homepage .nav-actions {
+    gap: .55rem;
+  }
+  body.pleyz-homepage .developer-nav-link,
+  body.pleyz-homepage a[href="/messages.html"],
+  body.pleyz-homepage #install-app-button {
+    display: none !important;
+  }
+  body.pleyz-homepage .nav-actions > .btn,
+  body.pleyz-homepage .recent-toggle {
+    min-height: 42px;
+    height: 42px;
+  }
+  body.pleyz-homepage .nav-actions > .btn:hover,
+  body.pleyz-homepage .nav-actions > .btn:focus-visible,
+  body.pleyz-homepage .recent-toggle:hover,
+  body.pleyz-homepage .recent-toggle:focus-visible {
+    transform: none;
+  }
+}
+
+@media (max-width: 760px) {
+  body.pleyz-homepage > header:not(#pleyz-mobile-bar) {
+    grid-template-columns: auto minmax(0, 1fr);
+    height: 56px;
+    min-height: 56px;
+    padding-inline: 10px;
+  }
+  body.pleyz-homepage .primary-navigation { display: none; }
+  body.pleyz-homepage .nav-actions {
+    justify-content: flex-end;
+    gap: .3rem;
+  }
+  body.pleyz-homepage .developer-nav-link,
+  body.pleyz-homepage a[href="/messages.html"],
+  body.pleyz-homepage #install-app-button,
+  body.pleyz-homepage #auth-action-button {
+    display: none !important;
+  }
+  body.pleyz-homepage #random-game-button {
+    width: auto;
+    min-width: 66px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 .45rem;
+    font-size: .72rem;
+  }
+  body.pleyz-homepage #random-game-button .random-desktop-label { display: none; }
+  body.pleyz-homepage #random-game-button .random-mobile-label { display: inline; }
+  body.pleyz-homepage #recent-toggle-button {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+  }
+  body.pleyz-homepage #recent-toggle-button .desktop-label {
+    font-size: 0;
+  }
+  body.pleyz-homepage #recent-toggle-button .desktop-label i {
+    font-size: 1rem;
+  }
+  body.pleyz-homepage #notification-center-slot {
+    display: inline-flex;
+  }
+  body.pleyz-homepage #profile-avatar-button,
+  body.pleyz-homepage #pleyz-notification-bell {
+    width: 40px;
+    height: 40px;
+  }
+  body.pleyz-homepage .nav-actions > .btn:hover,
+  body.pleyz-homepage .nav-actions > .btn:focus-visible,
+  body.pleyz-homepage .recent-toggle:hover,
+  body.pleyz-homepage .recent-toggle:focus-visible {
+    transform: none;
+  }
+  .mobile-notification-slot { display: none !important; }
+  #pleyz-mobile-bar.pleyz-global-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    height: 64px;
+  }
+  #pleyz-mobile-bar .pleyz-primary-navigation { display: none; }
+  #pleyz-mobile-bar .pleyz-shell-actions { gap: .35rem; }
+  #pleyz-mobile-bar .pleyz-signin-link:not(.is-profile) { display: none; }
 }

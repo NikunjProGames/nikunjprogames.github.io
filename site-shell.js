@@ -78,10 +78,12 @@
         <a href="/#games">Games</a>
         <a href="/messages.html">Messages</a>
         <a href="/faq.html">FAQ</a>
+        <a href="/about-us.html">About Us</a>
         <a href="/pleyz-guide.html">How PleyZ works</a>
       </nav>
       <div class="pleyz-shell-actions">
-        <a class="pleyz-shell-button pleyz-random-link" href="/?random=1">Random game</a>
+        <a class="pleyz-shell-button pleyz-random-link" href="/?random=1"><span class="pleyz-random-desktop">Random game</span><span class="pleyz-random-mobile">Random</span></a>
+        <div id="notification-center-slot"></div>
         <a class="pleyz-shell-button pleyz-signin-link" href="/?signin=1">Sign in</a>
       </div>
     </header>

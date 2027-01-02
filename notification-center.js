@@ -72,9 +72,7 @@
   panel.setAttribute('aria-modal', 'false');
   panel.setAttribute('aria-label', 'PleyZ notifications');
   panel.dataset.open = 'false';
-  const notificationSlot = matchMedia('(max-width: 768px)').matches
-    ? document.getElementById('mobile-notification-slot') || document.getElementById('notification-center-slot')
-    : document.getElementById('notification-center-slot');
+  const notificationSlot = document.getElementById('notification-center-slot');
   if (!notificationSlot) {
     bell.dataset.floating = 'true';
     panel.dataset.floating = 'true';

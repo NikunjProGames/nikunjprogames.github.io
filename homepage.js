@@ -1156,16 +1156,13 @@ document.addEventListener('click', event => {
 
 function updateAuthUI() {
   const username = getCurrentUser();
-  const userDisplay = document.getElementById('user-display');
   const avatarButton = document.getElementById('profile-avatar-button');
   const authButton = document.getElementById('auth-action-button');
   const footerAuthButton = document.getElementById('footer-auth-button');
   const mobileAuthButton = document.getElementById('mobile-auth-action');
 
   if (username) {
-    userDisplay.textContent = `Welcome, ${username}`;
-    userDisplay.style.display = 'inline-block';
-    authButton.hidden = true;
+    if (authButton) authButton.hidden = true;
     if (avatarButton) {
       const photoUrl = window.firebaseAuth?.currentUser?.photoURL;
       avatarButton.innerHTML = photoUrl
@@ -1184,15 +1181,15 @@ function updateAuthUI() {
       mobileAuthButton.dataset.hint = 'Open your account and PleyZ progress.';
     }
   } else {
-    userDisplay.textContent = '';
-    userDisplay.style.display = 'none';
     if (avatarButton) {
       avatarButton.innerHTML = '';
       avatarButton.style.display = 'none';
     }
-    authButton.hidden = false;
-    authButton.innerHTML = '<i class="fas fa-user"></i> Login';
-    authButton.onclick = openLoginModal;
+    if (authButton) {
+      authButton.hidden = false;
+      authButton.innerHTML = '<i class="fas fa-user"></i> Login';
+      authButton.onclick = openLoginModal;
+    }
     if (footerAuthButton) {
       footerAuthButton.textContent = 'Login';
       footerAuthButton.onclick = openLoginModal;

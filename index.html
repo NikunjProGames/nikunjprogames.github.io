@@ -1678,12 +1678,13 @@
     <a href="#games">Games</a>
     <a href="#leaderboard">Leaderboard</a>
     <a href="/faq.html">FAQ</a>
+    <a href="/about-us.html">About Us</a>
     <a href="/pleyz-guide.html">How PleyZ works</a>
   </nav>
 
   <div class="nav-actions">
     <button id="random-game-button" class="btn btn-outline" type="button" aria-label="Play a random game" data-hint="Jump straight into a surprise pick from the game library.">
-      Random game
+      <span class="random-desktop-label">Random game</span><span class="random-mobile-label">Random</span>
     </button>
 
     <div class="recent-games-wrapper">
@@ -1700,7 +1701,6 @@
       </div>
     </div>
 
-    <button id="user-display" type="button" onclick="openAccountPage()" aria-label="Open my account" title="Open my account" style="display:none; margin-right:0.6rem; font-weight:600; color:var(--text); background:none; border:0; cursor:pointer;"></button>
     <button class="btn btn-outline" id="install-app-button" type="button" hidden>
       <i class="fas fa-download" aria-hidden="true"></i> Install
     </button>
@@ -1709,8 +1709,8 @@
     </button>
     <a class="btn btn-outline developer-nav-link" href="/developers.html"><span class="developer-nav-full">For Developers</span><span class="developer-nav-short">Dev</span></a>
     <a class="btn btn-outline" href="/messages.html" data-hint="See friend requests and message accepted friends.">Chats</a>
-    <button id="profile-avatar-button" type="button" onclick="openAccountPage()" aria-label="Open my account" title="Open my account"></button>
     <div id="notification-center-slot"></div>
+    <button id="profile-avatar-button" type="button" onclick="openAccountPage()" aria-label="Open my account" title="Open my account"></button>
   </div>
 </header>
 
@@ -1731,7 +1731,6 @@
   </button>
 </nav>
 
-<div class="mobile-notification-slot" id="mobile-notification-slot" aria-label="Notifications"></div>
 
 <!-- ============================================================
      MOOD DISCOVERY
@@ -2698,7 +2697,7 @@ setTimeout(() => {
     .game-name { font-size: 0.8rem; line-height: 1.25; }
     .game-badges { min-height: 1rem; }
     .mobile-bottom-nav { position: fixed; display: flex; left: 0; right: 0; bottom: 0; z-index: 1100; justify-content: space-around; gap: 0.2rem; padding: 0.45rem 0.4rem calc(0.45rem + env(safe-area-inset-bottom)); background: rgba(10,10,17,0.94); border-top: 1px solid rgba(176,112,255,0.24); box-shadow: 0 -8px 24px rgba(0,0,0,0.22); backdrop-filter: blur(12px); }
-    .mobile-notification-slot { display: block; position: fixed; z-index: 1504; top: calc(10px + env(safe-area-inset-top)); right: 11px; }
+    .mobile-notification-slot { display: none !important; }
     .mobile-nav-item { display: grid; flex: 1 1 0; place-content: center; gap: 0.24rem; min-width: 0; min-height: 48px; padding: 0.25rem 0.15rem; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--text-dim); font: 600 0.68rem 'Rajdhani', sans-serif; cursor: pointer; text-align: center; text-decoration: none; }
     .mobile-nav-item i { font-size: 1rem; }
     .mobile-nav-item.active { border-color: rgba(176,112,255,0.2); background: rgba(139,0,255,0.12); color: #ead7ff; }
@@ -2938,6 +2937,7 @@ setTimeout(() => {
     #recommended-grid .pick-featured .game-thumb { aspect-ratio: 3 / 4; }
   }
   .developer-nav-short { display: none; }
+  .random-mobile-label { display: none; }
   @media (max-width: 520px) {
     .developer-nav-full { display: none; }
     .developer-nav-short { display: inline; }
@@ -2953,7 +2953,6 @@ setTimeout(() => {
   }
   @media (max-width: 900px) {
     .site-brand { flex: 0 0 auto; }
-    #user-display,
     .developer-nav-link { display: none !important; }
   }
   @media (max-width: 640px) {
@@ -2964,6 +2963,12 @@ setTimeout(() => {
     }
     header .logo { font-size: clamp(1rem, 4.5vw, 1.15rem); }
     .nav-actions { flex: 0 0 auto; gap: 0.3rem; }
+    .nav-actions > a[href="/messages.html"],
+    .developer-nav-link,
+    #install-app-button,
+    #auth-action-button { display: none !important; }
+    .random-desktop-label { display: none; }
+    .random-mobile-label { display: inline; }
     #random-game-button,
     #recent-toggle-button {
       width: 40px;
